@@ -1,0 +1,16 @@
+# 默认让 Git 自动识别文本文件
+* text=auto
+
+# 项目在 Linux/WSL 下编译和运行，源码、Makefile 与脚本固定 LF
+*.c text eol=lf
+*.h text eol=lf
+*.sh text eol=lf
+Makefile text eol=lf
+*.mk text eol=lf
+*.csv text eol=lf
+*.svg text eol=lf
+*.html text eol=lf
+
+# Windows 脚本保留 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
