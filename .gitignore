@@ -1,0 +1,26 @@
+# C 编译产物
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+*.dylib
+*.dll
+
+# 本项目生成的无扩展名可执行文件
+/tests/test_reliable_transport
+/tools/experiment_report
+/tools/udp_socket_demo
+
+# 覆盖率与调试临时文件
+*.gcda
+*.gcno
+*.gcov
+coverage/
+
+# 编辑器和系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDP 之上的可靠传输 · 实现可视化报告</title>
+<style>
+  :root{
+    --paper:#f7f6f2; --ink:#1b1b1a; --muted:#6b6b64; --rule:#d9d5c9;
+    --navy:#22384f; --navy-soft:#e9eef2; --wine:#7c2d2d; --wine-soft:#f5ecec;
+    --code:#eeece5; --white:#fffefb; --green:#2f5d46;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font:16px/1.8 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+  .shell{max-width:1280px;margin:0 auto;padding:0 40px;display:grid;grid-template-columns:236px minmax(0,1fr);gap:64px}
+  aside{position:sticky;top:0;align-self:start;height:100vh;padding:54px 26px 40px 0;border-right:1px solid var(--rule)}
+  .aside-title{font-family:Georgia,"Songti SC","SimSun",serif;font-size:15px;letter-spacing:.14em;color:var(--wine);margin:0 0 4px}
+  .aside-sub{font-size:11.5px;letter-spacing:.18em;color:var(--muted);margin-bottom:26px;text-transform:uppercase}
+  aside ol{list-style:none;margin:0;padding:0;counter-reset:toc}
+  aside li{counter-increment:toc;margin:0 0 2px}
+  aside a{display:flex;gap:10px;text-decoration:none;color:#43433e;font-size:13.5px;padding:6px 0;border-bottom:1px solid transparent;line-height:1.45}
+  aside a::before{content:counter(toc,decimal-leading-zero);font-family:Georgia,serif;font-size:11px;color:#9a968b;padding-top:3px}
+  aside a:hover{color:var(--navy);border-bottom-color:var(--rule)}
+  aside .foot{margin-top:30px;font-size:11.5px;color:#9a968b;line-height:1.6}
+  main{padding:60px 0 120px;max-width:900px;min-width:0}
+  .eyebrow{font-size:11.5px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+  h1{font-family:Georgia,"Songti SC","SimSun",serif;font-weight:600;font-size:44px;line-height:1.24;margin:16px 0 12px}
+  .subtitle{font-size:18px;color:#3d3d38;margin:0 0 30px;max-width:46em}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:0 0 34px}
+  .meta div{padding:14px 16px 14px 0}
+  .meta dt{font-size:11px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+  .meta dd{margin:0;font-family:Georgia,"Songti SC",serif;font-size:17px;color:var(--navy)}
+  .abstract{font-size:16px;color:#33332f;border-left:3px solid var(--navy);padding:2px 0 2px 20px;margin:0 0 10px}
+  h2{font-family:Georgia,"Songti SC","SimSun",serif;font-weight:600;font-size:27px;line-height:1.35;margin:64px 0 16px;padding-top:22px;border-top:1px solid var(--rule);display:flex;gap:14px;align-items:baseline}
+  h2 .num{font-size:12px;color:var(--wine);letter-spacing:.14em;font-family:Georgia,serif}
+  h3{font-size:16.5px;margin:32px 0 8px;color:#23231f}
+  h3::before{content:"";display:inline-block;width:6px;height:6px;background:var(--wine);margin-right:9px;vertical-align:2px}
+  p{margin:12px 0}
+  ul,ol{padding-left:1.3em;margin:10px 0}
+  li{margin:6px 0}
+  strong{font-weight:600;color:#111}
+  .mono{font-family:Consolas,"Cascadia Mono","Courier New",monospace}
+  figure{margin:26px 0;padding:24px 24px 16px;background:var(--white);border:1px solid var(--rule)}
+  figcaption{font-size:12.5px;color:var(--muted);margin-top:16px;padding-top:10px;border-top:1px solid #eceae3;line-height:1.6}
+  figcaption b{color:#33332f;font-weight:600}
+  .flow{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr;align-items:stretch}
+  .flow .arrow{display:flex;align-items:center;justify-content:center;color:#a9a396;font-size:15px}
+  .node{border:1px solid #c3bdaf;background:#fff;padding:13px}
+  .node .idx{font-family:Georgia,serif;font-size:10.5px;letter-spacing:.12em;color:var(--wine)}
+  .node .tn{font-weight:600;font-size:14px;margin:5px 0 4px}
+  .node .ds{font-size:12px;line-height:1.55;color:var(--muted)}
+  .stack{margin-top:16px;border-top:1px dashed #d5d0c3;padding-top:12px;font-size:12.5px;color:var(--muted);text-align:center}
+  /* 报文格式 */
+  .hdr{display:flex;font-size:11.5px;text-align:center;margin:6px 0 0}
+  .hdr .f{border:1px solid #bdb7a9;border-right:none;background:#f4f1e9;padding:8px 4px 6px;line-height:1.35;color:#2c2c26}
+  .hdr .f:last-child{border-right:1px solid #bdb7a9}
+  .hdr .f span{display:block;font-family:Consolas,monospace;font-size:10px;color:var(--muted);margin-top:3px}
+  .pay{border:1px solid #bdb7a9;border-top:none;padding:10px;text-align:center;font-family:Consolas,monospace;font-size:12px;color:var(--muted);background:#fbfaf6}
+  table.byt{width:100%;border-collapse:collapse;font:11.5px/1.4 Consolas,monospace;text-align:center}
+  table.byt td{border:1px solid #bdb7a9;background:#f4f1e9;padding:8px 4px;color:#2c2c26}
+  table.byt td span{display:block;font-size:10px;color:var(--muted);margin-top:3px;font-family:"Segoe UI",sans-serif}
+  table.byt td.rowlab{width:44px;background:#ebe7dc;color:#6b6b64;font-size:10px}
+  /* 代码 */
+  .code{margin:22px 0;border:1px solid var(--rule);background:var(--code)}
+  .code .cap{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid #dcd7c9;font-size:11.5px;letter-spacing:.08em;color:#57574f}
+  .code .cap .path{font-family:Consolas,monospace;color:var(--navy)}
+  pre{margin:0;padding:16px 18px;overflow-x:auto;font:13px/1.72 Consolas,"Cascadia Mono","Courier New",monospace;color:#26261f;tab-size:4}
+  pre .c{color:#7c776b} pre .k{color:#7c2d2d} pre .n{color:#22384f;font-weight:600}
+  table.t{width:100%;border-collapse:collapse;font-size:14px;margin:20px 0}
+  table.t thead th{border-top:2px solid var(--navy);border-bottom:1px solid #bdb7a9;padding:9px 10px;text-align:left;font-size:12.5px;letter-spacing:.05em;color:var(--navy);font-weight:600}
+  table.t td{border-bottom:1px solid #e5e1d6;padding:9px 10px;vertical-align:top}
+  table.t tr:last-child td{border-bottom:1px solid #bdb7a9}
+  table.t td:first-child{color:#2b2b26}
+  .annot{margin:10px 0 22px;padding:0;list-style:none;counter-reset:an}
+  .annot li{counter-increment:an;position:relative;padding-left:30px;font-size:14.3px;color:#3a3a34;margin:7px 0}
+  .annot li::before{content:counter(an);position:absolute;left:0;top:2px;width:18px;height:18px;line-height:18px;text-align:center;font-family:Georgia,serif;font-size:11px;color:#fff;background:var(--navy);border-radius:50%}
+  .note{border-left:3px solid var(--wine);background:var(--wine-soft);padding:13px 18px;font-size:14px;margin:20px 0;color:#43302f}
+  .note b{color:var(--wine)}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:18px 0}
+  .twocol h4{margin:0 0 6px;font-size:14px;letter-spacing:.06em;color:var(--navy)}
+  .twocol ul{margin:0;font-size:14px}
+  .method{border:1px solid var(--rule);background:var(--white);padding:20px 24px;margin:24px 0}
+  .method li{font-size:14.3px}
+  .legend{display:flex;gap:22px;flex-wrap:wrap;font-size:12.5px;color:#4a4a43;margin-top:12px}
+  .legend i{display:inline-block;width:22px;height:0;border-top:2px solid;margin-right:7px;vertical-align:4px}
+  footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--rule);font-size:12px;color:#8d897e;display:flex;justify-content:space-between;gap:16px}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr;gap:0;padding:0 24px}
+    aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--rule);padding:32px 0 20px}
+    aside ol{columns:2;column-gap:24px}
+    main{padding-top:34px} h1{font-size:32px}
+    .meta{grid-template-columns:repeat(2,1fr)}
+    .flow{grid-template-columns:1fr;gap:8px}
+    .flow .arrow{transform:rotate(90deg)}
+    .twocol{grid-template-columns:1fr}
+  }
+  @media print{body{background:#fff}aside{display:none}.shell{display:block;padding:0}h2{page-break-after:avoid}figure,.code,table.t{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside>
+  <p class="aside-title">Reliable over UDP</p>
+  <div class="aside-sub">Implementation Report</div>
+  <ol>
+    <li><a href="#s1">选题与设计取舍</a></li>
+    <li><a href="#s2">总体架构</a></li>
+    <li><a href="#s3">报文首部与校验和</a></li>
+    <li><a href="#s4">连接生命周期</a></li>
+    <li><a href="#s5">可靠传输机制</a></li>
+    <li><a href="#s6">拥塞控制</a></li>
+    <li><a href="#s7">虚拟链路</a></li>
+    <li><a href="#s8">验收与实测</a></li>
+    <li><a href="#s9">边界与演进</a></li>
+    <li><a href="#s10">复现步骤与方法小结</a></li>
+  </ol>
+  <p class="foot">计算机网络课程设计<br>C99 · 无第三方依赖<br>2026</p>
+</aside>
+
+<main>
+
+<header>
+  <div class="eyebrow">Computer Networks · Course Project</div>
+  <h1>UDP 之上的可靠传输</h1>
+  <p class="subtitle">把 408 教材中的序号、确认、滑动窗口、超时重传、RTT 估计与 Reno 拥塞控制，实现为一份可编译、可注入丢包、可复现实验曲线的协议栈。</p>
+  <dl class="meta">
+    <div><dt>实现语言</dt><dd>C99</dd></div>
+    <div><dt>固定首部</dt><dd>20 字节</dd></div>
+    <div><dt>核心模块</dt><dd>4 个</dd></div>
+    <div><dt>测试分组</dt><dd>11 组</dd></div>
+  </dl>
+  <p class="abstract">项目刻意把协议逻辑与操作系统 API 分离：四个核心模块只依赖 C 标准库，既可单元测试，又能同时运行在“虚拟时钟 + 虚拟链路”和“真实 UDP 套接字”两种载体上。因此每一种机制都能被单独观察，而不是被真实网络的噪声淹没。</p>
+</header>
+
+<!-- 01 -->
+<section id="s1">
+<h2><span class="num">01</span>选题与设计取舍</h2>
+<p>用 UDP 实现可靠传输是网络课程中最典型的综合题：它同时覆盖首部格式、差错检测、可靠传输、流量控制与拥塞控制五条主线。难点不在“写一个能用的协议”，而在<strong>让每个机制都能被验证</strong>。为此做了三个取舍：</p>
+
+<table class="t">
+  <thead><tr><th style="width:24%">取舍</th><th>原因</th><th style="width:36%">实现结果</th></tr></thead>
+  <tbody>
+    <tr><td>纯逻辑层不碰 socket</td><td>一旦绑定系统调用，丢包、超时等分支就无法稳定复现</td><td>核心模块只收发“已解码的段”，用回调注入时间与发送动作</td></tr>
+    <tr><td>虚拟时钟而非真实等待</td><td>真实网络下 RTO 实验需要等待数秒，且结果不可重复</td><td>事件队列 + 固定随机种子，任意机器跑出完全相同的时间线</td></tr>
+    <tr><td>同一协议栈双载体</td><td>只跑模拟无法证明能对接真实网络</td><td><span class="mono">udp_socket_demo</span> 用同一份连接状态机走本机回环</td></tr>
+  </tbody>
+</table>
+
+<p>这与教材的叙述顺序一致：先定义“段长什么样”，再定义“连接怎么建立与释放”，最后定义“窗口如何随网络状态变化”。代码结构也按这条线索展开。</p>
+</section>
+
+<!-- 02 -->
+<section id="s2">
+<h2><span class="num">02</span>总体架构</h2>
+<figure>
+  <div class="flow">
+    <div class="node"><div class="idx">LAYER 01</div><div class="tn">packet_header.c</div><div class="ds">20 B 首部编解码；16 位反码和校验</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="idx">LAYER 02</div><div class="tn">connection_state_machine.c</div><div class="ds">三次握手 / 四次挥手 / 滑动窗口 / 重传 / RTT</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="idx">LAYER 03</div><div class="tn">congestion_control.c</div><div class="ds">慢启动、拥塞避免、快重传与快恢复</div></div>
+  </div>
+  <div class="stack">载体层：link_simulator.c（虚拟时钟 + 丢包/乱序/重复/比特翻转）　·　tools/udp_socket_demo.c（真实 UDP）<br>实验台：rudp_lab（握手 → 传输 → 挥手，输出 CSV / SVG）</div>
+  <figcaption><b>图 1　分层结构。</b>上层只看到“段”，下层只负责“如何把段送到对端”。拥塞控制不感知链路，连接状态机不感知 socket，因此任意一层都可以被替换或单独测试。</figcaption>
+</figure>
+
+<table class="t">
+  <thead><tr><th style="width:30%">文件</th><th>职责</th><th style="width:28%">对外接口</th></tr></thead>
+  <tbody>
+    <tr><td>packet_header.c</td><td>首部字段编解码、反码和校验</td><td>rudp_encode / rudp_decode</td></tr>
+    <tr><td>connection_state_machine.c</td><td>连接状态、发送/接收缓存、窗口、定时器</td><td>rudp_on_segment / rudp_on_timer</td></tr>
+    <tr><td>congestion_control.c</td><td>cwnd 与 ssthresh 的演化</td><td>rudp_cc_on_*</td></tr>
+    <tr><td>link_simulator.c</td><td>虚拟时钟、事件队列、损伤注入、实验台</td><td>rudp_sim_run / rudp_lab_*</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- 03 -->
+<section id="s3">
+<h2><span class="num">03</span>报文首部与校验和</h2>
+<p>首部固定 20 字节，字段顺序与 TCP 保持一致，目的是让“位图式”的计算题可以直接对照：序号与确认号各 4 字节（按字节编号），窗口 2 字节（流量控制），校验和 2 字节，标志位与数据偏移各 1 字节。</p>
+
+<figure>
+  <table class="byt">
+    <tr>
+      <td class="rowlab">0–9</td>
+      <td colspan="2">源端口<span>0–1</span></td>
+      <td colspan="2">目的端口<span>2–3</span></td>
+      <td colspan="4">序号 seq<span>4–7</span></td>
+      <td colspan="2">确认号 ack（高 16 位）<span>8–9</span></td>
+    </tr>
+    <tr>
+      <td class="rowlab">10–19</td>
+      <td colspan="2">确认号 ack（低 16 位）<span>10–11</span></td>
+      <td>数据偏移<span>12</span></td>
+      <td>标志位<span>13</span></td>
+      <td colspan="2">窗口<span>14–15</span></td>
+      <td colspan="2">校验和<span>16–17</span></td>
+      <td colspan="2">紧急指针<span>18–19</span></td>
+    </tr>
+  </table>
+  <div class="pay">payload（0 – 1000 字节，MSS 默认 500）</div>
+  <figcaption><b>图 2　20 字节固定首部。</b>标志位取值与 TCP 相同：FIN 0x01、SYN 0x02、RST 0x04、PSH 0x08、ACK 0x10、URG 0x20。数据偏移固定为 5（单位 4 字节）。</figcaption>
+</figure>
+
+<div class="code">
+  <div class="cap"><span>src/packet_header.c · 16 位反码和</span><span class="path">packet_header.c:31</span></div>
+<pre>uint16_t <span class="n">rudp_checksum</span>(const uint8_t *data, size_t len)
+{
+    uint32_t sum = 0;  size_t i;
+
+    <span class="k">for</span> (i = 0; i + 1 &lt; len; i += 2)       <span class="c">/* ① 每 16 位一组求和 */</span>
+        sum += ((uint32_t)data[i] &lt;&lt; 8) | data[i + 1];
+    <span class="k">if</span> (i &lt; len)                          <span class="c">/* ② 奇数长度补 0 字节 */</span>
+        sum += (uint32_t)data[i] &lt;&lt; 8;
+
+    <span class="k">while</span> (sum &gt;&gt; 16)                      <span class="c">/* ③ 进位回卷 */</span>
+        sum = (sum &amp; 0xFFFF) + (sum &gt;&gt; 16);
+
+    <span class="k">return</span> (uint16_t)(~sum &amp; 0xFFFF);      <span class="c">/* ④ 取反得校验和 */</span>
+}</pre>
+</div>
+
+<ol class="annot">
+  <li>按网络序（大端）解释每两个字节，与教材中“16 位字”的计算方式一致，避免主机字节序影响结果。</li>
+  <li>奇数长度补零是反码和的定义要求；本协议首部为偶数长度，但校验覆盖“首部 + 载荷”，载荷可能为奇数。</li>
+  <li>回卷必须循环执行，直到高 16 位为 0；单次相加可能仍产生进位。</li>
+  <li>发送端计算前先把校验和字段置 0，接收端重新计算后与字段比较，不一致即丢弃（计入 <span class="mono">bad_segments</span>）。</li>
+</ol>
+</section>
+
+<!-- 04 -->
+<section id="s4">
+<h2><span class="num">04</span>连接生命周期</h2>
+<p>连接使用 11 个状态，与 TCP 状态图同名同义。三次握手建立收发序号基准，四次挥手保证双向数据都发完；主动关闭方在 <span class="mono">TIME_WAIT</span> 停留 2 MSL，用于重发最后一个 ACK 并让旧报文在网络中消亡。</p>
+
+<figure>
+  <svg viewBox="0 0 780 330" width="100%" role="img" aria-label="三次握手时序图">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="#22384f"/>
+      </marker>
+    </defs>
+    <line x1="150" y1="34" x2="150" y2="300" stroke="#b9b3a5" stroke-width="1"/>
+    <line x1="630" y1="34" x2="630" y2="300" stroke="#b9b3a5" stroke-width="1"/>
+    <rect x="70" y="12" width="160" height="30" fill="#e9eef2" stroke="#22384f"/>
+    <text x="150" y="32" text-anchor="middle" font-size="13" fill="#22384f" font-family="Georgia,serif">客户端 CLOSED</text>
+    <rect x="550" y="12" width="160" height="30" fill="#e9eef2" stroke="#22384f"/>
+    <text x="630" y="32" text-anchor="middle" font-size="13" fill="#22384f" font-family="Georgia,serif">服务端 LISTEN</text>
+
+    <line x1="150" y1="80" x2="622" y2="80" stroke="#22384f" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="386" y="72" text-anchor="middle" font-size="12.5" fill="#33332f" font-family="Consolas,monospace">SYN, seq = x</text>
+
+    <line x1="630" y1="140" x2="158" y2="140" stroke="#7c2d2d" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="386" y="132" text-anchor="middle" font-size="12.5" fill="#33332f" font-family="Consolas,monospace">SYN + ACK, seq = y, ack = x + 1</text>
+
+    <line x1="150" y1="200" x2="622" y2="200" stroke="#22384f" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="386" y="192" text-anchor="middle" font-size="12.5" fill="#33332f" font-family="Consolas,monospace">ACK, ack = y + 1　（可携带数据）</text>
+
+    <line x1="150" y1="252" x2="622" y2="252" stroke="#2f5d46" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+    <line x1="630" y1="272" x2="158" y2="272" stroke="#2f5d46" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+    <text x="386" y="244" text-anchor="middle" font-size="12" fill="#2f5d46">数据 + 累计 ACK</text>
+    <text x="386" y="292" text-anchor="middle" font-size="11.5" fill="#6b6b64">建立后进入 ESTABLISHED，双方各自维护发送/接收窗口</text>
+  </svg>
+  <figcaption><b>图 3　三次握手。</b>SYN 与 FIN 各占用 1 个序号，因此 <span class="mono">ack = x + 1</span>。第三次握手允许携带数据，这与 TCP 的行为一致。</figcaption>
+</figure>
+
+<table class="t">
+  <thead><tr><th style="width:24%">状态</th><th>进入条件</th><th style="width:30%">离开条件</th></tr></thead>
+  <tbody>
+    <tr><td>SYN_SENT</td><td>主动打开，发出 SYN</td><td>收到 SYN+ACK → ESTABLISHED</td></tr>
+    <tr><td>SYN_RCVD</td><td>被动打开，收到 SYN 并回 SYN+ACK</td><td>收到 ACK → ESTABLISHED</td></tr>
+    <tr><td>ESTABLISHED</td><td>握手完成</td><td>本端 close → FIN_WAIT_1；收到 FIN → CLOSE_WAIT</td></tr>
+    <tr><td>FIN_WAIT_1 / 2</td><td>主动关闭，发出 FIN</td><td>FIN 被确认 → FIN_WAIT_2；对端 FIN → TIME_WAIT</td></tr>
+    <tr><td>CLOSE_WAIT</td><td>被动收到 FIN 并回 ACK</td><td>应用 close → LAST_ACK</td></tr>
+    <tr><td>TIME_WAIT</td><td>主动关闭完成</td><td>等待 2 MSL 后 → CLOSED</td></tr>
+  </tbody>
+</table>
+
+<div class="code">
+  <div class="cap"><span>src/connection_state_machine.c · 进入 TIME_WAIT 时启动 2MSL 计时</span><span class="path">connection_state_machine.c:23</span></div>
+<pre><span class="k">static void</span> <span class="n">conn_set_state</span>(rudp_conn_t *c, rudp_state_t s)
+{
+    <span class="k">if</span> (c-&gt;state == s) <span class="k">return</span>;
+    c-&gt;state = s;
+    <span class="c">/* 记录轨迹，实验台据此输出 CLOSED -&gt; ... -&gt; TIME_WAIT */</span>
+    c-&gt;states[c-&gt;nstates].t = <span class="n">conn_now</span>(c);
+    c-&gt;states[c-&gt;nstates++].state = (uint8_t)s;
+
+    <span class="k">if</span> (s == RUDP_TIME_WAIT) {          <span class="c">/* ① 复用同一套定时器 */</span>
+        c-&gt;time_wait_at = <span class="n">conn_now</span>(c);
+        c-&gt;timer_active = 1;
+        c-&gt;timer_anchor = c-&gt;time_wait_at;
+    }
+}</pre>
+</div>
+<p>把 2 MSL 计时挂在通用定时器上，而不是另建一个计时线程：协议栈只有一个“到期时间”，虚拟时钟只需比较 <span class="mono">timer_anchor + rto</span> 与 <span class="mono">time_wait_at + 2*msl</span> 两者中更早的一个。</p>
+</section>
+
+<!-- 05 -->
+<section id="s5">
+<h2><span class="num">05</span>可靠传输机制</h2>
+
+<h3>5.1　序号、累计确认与发送窗口</h3>
+<p>序号按<strong>字节</strong>编号，确认号表示“期望收到的下一个字节”，因此一个 ACK 可以确认多个段（累计确认）。发送窗口取拥塞窗口与接收窗口的较小值：</p>
+
+<div class="code">
+  <div class="cap"><span>src/connection_state_machine.c · 窗口内连续发送</span><span class="path">connection_state_machine.c:210</span></div>
+<pre>window = <span class="n">rudp_cc_window</span>(&amp;c-&gt;cc, c-&gt;peer_window);   <span class="c">/* ① min(cwnd, rwnd) */</span>
+limit  = c-&gt;snd_una + window;                      <span class="c">/* ② 窗口右沿       */</span>
+<span class="k">while</span> (c-&gt;snd_nxt &lt; limit) {
+    offset = c-&gt;snd_nxt - c-&gt;tx_base;
+    <span class="k">if</span> (offset &gt;= c-&gt;tx_len) <span class="k">break</span>;               <span class="c">/* 应用层没数据了   */</span>
+    n = c-&gt;mss;
+    <span class="k">if</span> (limit - c-&gt;snd_nxt &lt; n) n = limit - c-&gt;snd_nxt; <span class="c">/* ③ 不越右沿 */</span>
+    <span class="n">conn_emit</span>(c, c-&gt;snd_nxt, RUDP_ACK | RUDP_PSH, c-&gt;tx + offset, n);
+    <span class="n">sent_add</span>(c, c-&gt;snd_nxt, n, SENT_KIND_DATA, now);  <span class="c">/* ④ 登记未确认段 */</span>
+    c-&gt;snd_nxt += n;
+    <span class="k">if</span> (!c-&gt;timer_active) <span class="n">conn_arm</span>(c);              <span class="c">/* ⑤ 首个在途段启动定时器 */</span>
+}</pre>
+</div>
+
+<ol class="annot">
+  <li>对端通告窗口来自首部的 16 位字段，最多 65535 字节；它是流量控制，不是拥塞控制。</li>
+  <li><span class="mono">snd_una</span> 是最早未确认字节，窗口右沿 = 它 + 窗口值，这是所有窗口类题目的核心公式。</li>
+  <li>最后一个段可能不足 MSS，必须按剩余窗口截断，否则会越界发送。</li>
+  <li>每个在途段记录发送时刻与是否重传过，供 RTT 采样与 Karn 算法使用。</li>
+  <li>定时器只在“从无在途段变为有在途段”时启动，避免每个段都重置计时。</li>
+</ol>
+
+<h3>5.2　RTT 估计与超时重传</h3>
+<p>采用 Jacobson 估计：<span class="mono">SRTT = 7/8·SRTT + 1/8·R</span>，<span class="mono">RTTVAR = 3/4·RTTVAR + 1/4·|SRTT − R|</span>，<span class="mono">RTO = SRTT + 4·RTTVAR</span>，并限制在 [50 ms, 2 s]。超时后 RTO 指数退避，收到新确认后按上式重算，从而自动复位。</p>
+<p><strong>Karn 算法：</strong>被重传过的段不参与 RTT 采样——因为无法判断收到的 ACK 对应的是哪一次发送。代码中每个 <span class="mono">rudp_sent_t</span> 带 <span class="mono">retransmitted</span> 标志，只有从未重传的纯数据段才更新 SRTT。</p>
+
+<h3>5.3　乱序、重复与快速重传</h3>
+<p>接收端维护一个乱序缓存：序号大于 <span class="mono">rcv_nxt</span> 的段先暂存，等缺失段到达后连续拼接；重复或越界的段一律回重复 ACK。发送端收到 3 个重复 ACK 即判定丢包，不等超时直接重传，这就是快重传。</p>
+
+<table class="t">
+  <thead><tr><th style="width:26%">事件</th><th>对端看到的行为</th><th style="width:34%">本端处理</th></tr></thead>
+  <tbody>
+    <tr><td>段按序到达</td><td>rcv_nxt 前进，回 ACK</td><td>拼接乱序缓存中连续的部分</td></tr>
+    <tr><td>段乱序到达</td><td>回重复 ACK（当前 rcv_nxt）</td><td>存入 ooo 缓存，等缺口补齐</td></tr>
+    <tr><td>段重复到达</td><td>回重复 ACK</td><td>直接丢弃，不重复入缓存</td></tr>
+    <tr><td>校验和错误</td><td>不回 ACK</td><td>丢弃并计入 bad_segments</td></tr>
+    <tr><td>收到 3 个重复 ACK</td><td>—</td><td>ssthresh 减半，cwnd = ssthresh + 3 MSS，重传 snd_una</td></tr>
+  </tbody>
+</table>
+
+<h3>5.4　流量控制</h3>
+<p>接收窗口 = 缓存容量 − 已按序到达但未被应用读取的字节 − 乱序缓存占用。应用调用 <span class="mono">rudp_read</span> 取走数据后窗口变大，立即发送一个窗口更新 ACK，避免发送端因窗口为 0 而死锁。</p>
+</section>
+
+<!-- 06 -->
+<section id="s6">
+<h2><span class="num">06</span>拥塞控制：慢启动、拥塞避免、快恢复</h2>
+<p>拥塞窗口以字节为单位维护，但所有变化都取整到整数个 MSS，使 408 计算题中的窗口序列（1、2、4、8、9……）可以直接对上。三个状态之间的迁移与教材完全一致：</p>
+
+<table class="t">
+  <thead><tr><th style="width:22%">状态</th><th>窗口增长</th><th style="width:38%">退出条件</th></tr></thead>
+  <tbody>
+    <tr><td>慢启动</td><td>每确认 1 个 MSS，cwnd += 1 MSS（每 RTT 翻倍）</td><td>cwnd ≥ ssthresh → 拥塞避免</td></tr>
+    <tr><td>拥塞避免</td><td>每个 ACK 增加 MSS²/cwnd，每个 RTT 约 +1 MSS</td><td>3 个重复 ACK → 快恢复；超时 → 慢启动</td></tr>
+    <tr><td>快恢复</td><td>每多一个重复 ACK，cwnd += 1 MSS（窗口膨胀）</td><td>收到新 ACK → cwnd = ssthresh，转拥塞避免</td></tr>
+  </tbody>
+</table>
+
+<div class="code">
+  <div class="cap"><span>src/congestion_control.c · 快重传与快恢复</span><span class="path">congestion_control.c:77</span></div>
+<pre>int <span class="n">rudp_cc_on_dup_ack</span>(rudp_cc_t *cc, double now)
+{
+    cc-&gt;dup_acks++;
+    <span class="k">if</span> (cc-&gt;dup_acks == 3 &amp;&amp; cc-&gt;phase != RUDP_CC_FAST_RECOVERY) {
+        cc-&gt;ssthresh = <span class="n">cc_halve</span>(cc-&gt;cwnd, cc-&gt;mss);  <span class="c">/* ① 减半，取整到 MSS */</span>
+        cc-&gt;cwnd = cc-&gt;ssthresh + 3.0 * cc-&gt;mss;  <span class="c">/* ② 膨胀 3 个 MSS   */</span>
+        cc-&gt;phase = RUDP_CC_FAST_RECOVERY;
+        cc-&gt;fast_retransmits++;
+        <span class="k">return</span> 1;                               <span class="c">/* ③ 通知调用方快重传 */</span>
+    }
+    <span class="k">if</span> (cc-&gt;phase == RUDP_CC_FAST_RECOVERY &amp;&amp; cc-&gt;dup_acks &gt; 3) {
+        cc-&gt;cwnd += (double)cc-&gt;mss;             <span class="c">/* ④ 每多一个重复 ACK 膨胀 */</span>
+    }
+    <span class="k">return</span> 0;
+}</pre>
+</div>
+
+<ol class="annot">
+  <li>减半后四舍五入到整数个 MSS 且不低于 2 MSS，避免出现 0.5 个段的窗口，也保证计算题结果可对照。</li>
+  <li>“+3 MSS”是因为已经有 3 个后续段离开网络并到达接收端，网络中的在途量减少了 3 个段。</li>
+  <li>返回 1 表示应立即重传 <span class="mono">snd_una</span>；这一动作由连接层执行，拥塞控制只做决策，不碰网络。</li>
+  <li>快恢复期间窗口继续膨胀，每收到一个重复 ACK 就可以多发一个段，直到新 ACK 到达。</li>
+</ol>
+
+<figure>
+  <svg viewBox="0 0 790 300" width="100%" role="img" aria-label="30% 丢包下 cwnd 演化曲线">
+    <rect x="70" y="30" width="690" height="230" fill="#fdfcf9" stroke="none"/>
+    <g stroke="#eceade" stroke-width="1">
+      <line x1="70" y1="40" x2="760" y2="40"/><line x1="70" y1="92.5" x2="760" y2="92.5"/>
+      <line x1="70" y1="145" x2="760" y2="145"/><line x1="70" y1="197.5" x2="760" y2="197.5"/>
+      <line x1="70" y1="250" x2="760" y2="250"/>
+      <line x1="223" y1="30" x2="223" y2="260"/><line x1="376" y1="30" x2="376" y2="260"/>
+      <line x1="529" y1="30" x2="529" y2="260"/><line x1="682" y1="30" x2="682" y2="260"/>
+    </g>
+    <g font-size="10.5" fill="#6b6b64" font-family="Consolas,monospace" text-anchor="end">
+      <text x="62" y="254">0</text><text x="62" y="201">1</text><text x="62" y="149">2</text>
+      <text x="62" y="96">3</text><text x="62" y="44">4</text>
+    </g>
+    <g font-size="10.5" fill="#6b6b64" font-family="Consolas,monospace" text-anchor="middle">
+      <text x="70" y="278">0</text><text x="223" y="278">2</text><text x="376" y="278">4</text>
+      <text x="529" y="278">6</text><text x="682" y="278">8</text>
+    </g>
+    <line x1="70" y1="250" x2="760" y2="250" stroke="#a9a396"/>
+    <line x1="70" y1="30" x2="70" y2="250" stroke="#a9a396"/>
+    <text x="415" y="294" text-anchor="middle" font-size="11.5" fill="#4a4a43">时间 (s)</text>
+    <text x="20" y="145" text-anchor="middle" font-size="11.5" fill="#4a4a43" transform="rotate(-90 20 145)">cwnd (MSS)</text>
+
+    <polyline fill="none" stroke="#22384f" stroke-width="1.6" points="
+      70,197.5 177.1,197.5 299.5,197.5 452.5,197.5 605.5,197.5
+      607.0,145 608.5,118.8 610.1,79.6 610.1,71.6
+      613.9,197.5 615.4,145 617.0,118.8 620.8,197.5 622.3,145 623.9,118.8
+      623.9,97.8 625.4,79.6 629.2,197.5 636.8,197.5 652.1,197.5 682.7,197.5
+      684.2,171.3 688.0,197.5 689.6,145 693.4,197.5 694.9,145 696.5,118.8
+      696.5,97.8 700.3,197.5 707.9,197.5 724.0,197.5 754.6,197.5 756.2,166.9 760.1,197.5"/>
+    <circle cx="607" cy="198" r="3" fill="#7c2d2d"/>
+    <circle cx="610" cy="72" r="3" fill="#7c2d2d"/>
+    <text x="620" y="52" font-size="11" fill="#7c2d2d">峰值 3.40 MSS</text>
+    <text x="150" y="188" font-size="11" fill="#6b6b64">ssthresh 初始 64 MSS，首次超时后降为 2 MSS</text>
+  </svg>
+  <div class="legend">
+    <span><i style="border-color:#22384f"></i>cwnd（MSS）</span>
+    <span><i style="border-color:#7c2d2d"></i>超时点（cwnd 归 1，ssthresh 减半）</span>
+  </div>
+  <figcaption><b>图 4　30% 丢包下的拥塞窗口演化。</b>曲线直接由 <span class="mono">out/cwnd_loss30.csv</span> 的 35 个采样点绘制：大量丢包使连接反复超时，cwnd 长期停留在 1–3 MSS，只能靠快恢复短暂抬升。</figcaption>
+</figure>
+
+<p>这张图也揭示了 Reno 在高速率、高丢包链路下的局限：每次超时都把窗口打回 1，吞吐量被“锯齿”反复切断。后续的 NewReno、CUBIC 正是为缓解这一问题而提出。</p>
+</section>
+
+<!-- 07 -->
+<section id="s7">
+<h2><span class="num">07</span>虚拟链路与可复现实验</h2>
+<p>链路模拟器只有三件事：事件队列、虚拟时钟、损伤注入。发送方调用 <span class="mono">send_seg</span> 时，段先经过损伤模型，再按“当前时间 + 单程时延 + 抖动”入队；主循环每次取最早事件或最早定时器，推进时钟后交付。</p>
+
+<table class="t">
+  <thead><tr><th style="width:22%">损伤</th><th>实现位置</th><th style="width:40%">观察到的协议行为</th></tr></thead>
+  <tbody>
+    <tr><td>丢包</td><td>发送回调入口直接丢弃</td><td>触发超时重传或快重传</td></tr>
+    <tr><td>比特翻转</td><td>随机位置异或 0xFF</td><td>接收端校验和失败，静默丢弃</td></tr>
+    <tr><td>重复</td><td>同一事件入队两次</td><td>接收端回重复 ACK，发送端计数</td></tr>
+    <tr><td>乱序</td><td>随机提前到达时刻</td><td>进入乱序缓存，缺口补齐后批量上交</td></tr>
+  </tbody>
+</table>
+
+<p>随机数使用固定种子的 xorshift32，事件排序以“时间 + 入队序号”为键，因此同一配置在任何机器上得到逐字节相同的时间线。这不是实现细节，而是让实验报告中的曲线与表格可被复查的前提。</p>
+
+<div class="note"><b>关于死循环保护。</b>虚拟时钟可能因定时器逻辑错误而停在原地。模拟器统计“时钟未前进”的连续次数，超过 5000 次即判定死循环并返回失败，避免测试挂死。</div>
+</section>
+
+<!-- 08 -->
+<section id="s8">
+<h2><span class="num">08</span>验收与实测</h2>
+
+<h3>8.1　测试分组</h3>
+<p><span class="mono">tests/test_reliable_transport</span> 共 11 组用例，覆盖从字节级编码到端到端传输的全部层次：</p>
+
+<table class="t">
+  <thead><tr><th style="width:30%">用例</th><th>验证内容</th></tr></thead>
+  <tbody>
+    <tr><td>packet</td><td>首部编解码往返、校验和、标志位字符串</td></tr>
+    <tr><td>congestion</td><td>慢启动翻倍、拥塞避免线性增长、超时与快恢复迁移</td></tr>
+    <tr><td>exam_style</td><td>教材式计算：给定 cwnd/ssthresh 序列，比对每一轮的窗口值</td></tr>
+    <tr><td>state_machine</td><td>三次握手与四次挥手的完整状态轨迹</td></tr>
+    <tr><td>lossless / lossy / impaired</td><td>无损伤、丢包、乱序 + 重复 + 比特翻转下的数据完整性</td></tr>
+    <tr><td>out_of_order_buffer</td><td>乱序段缓存与连续拼接</td></tr>
+    <tr><td>flow_control</td><td>接收窗口耗尽后发送端停止，读取后恢复</td></tr>
+    <tr><td>timeout</td><td>RTO 指数退避与最大重传次数</td></tr>
+    <tr><td>bad_bytes</td><td>非法首部 / 校验和错误被丢弃，不崩溃</td></tr>
+  </tbody>
+</table>
+
+<h3>8.2　实验场景与实测指标</h3>
+<p><span class="mono">tools/experiment_report</span> 运行四种链路质量，输出 408 风格的对比表、状态机轨迹与 cwnd 曲线（CSV + SVG）。配置为 MSS = 500 B、初始 cwnd = 1 MSS、初始 ssthresh = 64 MSS、单程时延 10 ms。</p>
+
+<table class="t">
+  <thead><tr><th>场景</th><th>丢包</th><th>乱序</th><th>重复</th><th>比特翻转</th><th>数据量</th></tr></thead>
+  <tbody>
+    <tr><td>无损伤</td><td>0</td><td>0</td><td>0</td><td>0</td><td>20 KiB</td></tr>
+    <tr><td>10% 丢包</td><td>0.10</td><td>0</td><td>0</td><td>0</td><td>20 KiB</td></tr>
+    <tr><td>30% 丢包</td><td>0.30</td><td>0</td><td>0</td><td>0</td><td>10 KiB</td></tr>
+    <tr><td>乱序 + 重复</td><td>0.05</td><td>0.20</td><td>0.10</td><td>0.02</td><td>8 KiB</td></tr>
+  </tbody>
+</table>
+
+<p>从 <span class="mono">out/cwnd_loss30.csv</span> 可直接读出以下事实：</p>
+<ul>
+  <li>ssthresh 初始为 64 MSS，<strong>首次超时（t = 1.40 s）后降为 2 MSS</strong>，此后未再回升——因为每次刚恢复就被新的超时打断。</li>
+  <li>共 35 个采样点，其中 <strong>17 次超时</strong>；cwnd 峰值为 <strong>3.399 MSS</strong>，绝大多数时间停留在 1 MSS。</li>
+  <li>末段 8.0–9.0 s 出现 1 → 2 → 2.5 → 2.9 → 1 的小锯齿，正是“慢启动进入拥塞避免后立即丢包”的典型形态。</li>
+</ul>
+
+<div class="note"><b>结果解读。</b>30% 丢包已接近该实现的工作极限：超时退避使每次重传间隔翻倍，而丢包速度又快于窗口增长，因此吞吐量极低。这一负面结果本身说明了拥塞控制与链路质量之间的强耦合，比“跑通一次传输”更有说明力。</div>
+</section>
+
+<!-- 09 -->
+<section id="s9">
+<h2><span class="num">09</span>边界与演进方向</h2>
+<div class="twocol">
+  <div>
+    <h4>有意简化</h4>
+    <ul>
+      <li>发送缓存线性增长不回收（上限 64 KiB）</li>
+      <li>未实现 SACK、窗口缩放、时间戳选项</li>
+      <li>每连接单一定时器，不做精细重传队列</li>
+      <li>无拥塞控制的 CUBIC / BBR 变体</li>
+      <li>虚拟链路不建模带宽与排队时延</li>
+    </ul>
+  </div>
+  <div>
+    <h4>可继续的方向</h4>
+    <ul>
+      <li>把重传队列改为按序号索引，支持部分确认</li>
+      <li>加入 SACK 与快速恢复的 NewReno 变体</li>
+      <li>链路模型加入瓶颈带宽与随机排队</li>
+      <li>用真实 UDP 跑双进程，对照虚拟时钟结果</li>
+    </ul>
+  </div>
+</div>
+<p>这些简化均不改变协议语义，只影响性能与规模。把边界写清楚，才能区分“实现正确但性能有限”和“实现本身有错”。</p>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+<h2><span class="num">10</span>复现步骤与方法小结</h2>
+
+<div class="code">
+  <div class="cap"><span>构建、测试与实验</span><span class="path">Makefile</span></div>
+<pre>make check        <span class="c"># 编译 + 11 组单元测试 + 生成实验数据（验收用）</span>
+make demo         <span class="c"># 仅跑实验，输出 out/cwnd_loss30.csv / .svg</span>
+make udp          <span class="c"># 真实 UDP 回环演示（同一份协议栈）</span>
+make clean        <span class="c"># 清理</span></pre>
+</div>
+<p>Windows 下需链接 <span class="mono">ws2_32</span>，Makefile 已按 <span class="mono">OS=Windows_NT</span> 自动处理；核心逻辑层仍可用 MSVC / gcc 直接编译，不依赖任何平台头文件。</p>
+
+<div class="method">
+  <h4 style="margin:0 0 8px;font-size:14px;letter-spacing:.06em;color:var(--navy)">方法小结</h4>
+  <ul>
+    <li><strong>先分离“逻辑”与“载体”。</strong>协议只处理段与状态，时间与发送动作通过回调注入，于是同一份代码可以跑在模拟链路和真实 UDP 上。</li>
+    <li><strong>把不可复现的随机性关进种子。</strong>固定种子的 xorshift + 稳定的事件排序，使丢包实验从“演示”变成“可复查的证据”。</li>
+    <li><strong>用反例验证机制。</strong>30% 丢包下的低吞吐不是失败，而是验证超时退避、ssthresh 减半与慢启动回退确实生效的直接证据。</li>
+  </ul>
+</div>
+
+<footer>
+  <span>UDP 之上的可靠传输 · 实现可视化报告</span>
+  <span>源码路径：C:\Users\31367\Desktop\计网-Mini-QUIC</span>
+</footer>
+</section>
+
+</main>
+</div>
+</body>
+</html>
