@@ -97,15 +97,156 @@
     .twocol{grid-template-columns:1fr}
   }
   @media print{body{background:#fff}aside{display:none}.shell{display:block;padding:0}h2{page-break-after:avoid}figure,.code,table.t{page-break-inside:avoid}}
+
+
+  /* ======================================================================
+     交互增强层（所有页面共用）：阅读进度 · 目录联动 · 可交互实验面板
+     ====================================================================== */
+  :root{--green:#2f5d46;--green-soft:#e6ede9;--amber:#8a6420;--amber-soft:#f3efe2}
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--wine);z-index:200;pointer-events:none}
+  .skip{position:absolute;left:-9999px;top:8px;z-index:300;background:var(--navy);color:#fff;padding:8px 14px;text-decoration:none;font-size:14px}
+  .skip:focus{left:12px}
+  :focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+  aside a.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+  aside a.active::before{color:var(--wine)}
+  .toc-toggle{display:none;font:inherit;font-size:12.5px;color:var(--navy);background:transparent;border:1px solid var(--rule);padding:4px 12px;cursor:pointer;margin-bottom:8px}
+  .toc-toggle:hover{background:var(--navy-soft);border-color:var(--navy)}
+  .actions{position:fixed;right:14px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:150}
+  .actions button{width:40px;height:40px;border-radius:50%;border:1px solid #c3bdaf;background:var(--white);color:var(--navy);font:600 10.5px/1 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 2px 10px rgba(40,35,20,.12);opacity:.9}
+  .actions button:hover{background:var(--navy-soft);opacity:1;border-color:var(--navy)}
+  .code .cap{align-items:center;flex-wrap:wrap}
+  .code .cap .path{overflow-wrap:anywhere}
+  .copybtn{font:inherit;font-size:11px;color:var(--navy);background:#fff;border:1px solid #cfc9bb;padding:1px 8px;cursor:pointer;white-space:nowrap;margin-left:auto;flex-shrink:0}
+  .copybtn:hover{border-color:var(--navy);background:var(--navy-soft)}
+  .copybtn.done{color:var(--green);border-color:var(--green)}
+
+  /* ---------- 交互实验面板 ---------- */
+  .lab{background:var(--white);border:1px solid var(--rule);margin:26px 0;padding:20px 24px 18px}
+  figure.lab{padding:20px 24px 16px}
+  .lab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;margin-bottom:14px}
+  .lab-title{font-size:12.5px;letter-spacing:.12em;color:var(--wine);font-weight:600;text-transform:uppercase}
+  .lab-sub{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+  .btn{font:inherit;font-size:12.5px;line-height:1.4;padding:4px 11px;border:1px solid #c3bdaf;background:#fff;color:var(--navy);cursor:pointer;border-radius:2px}
+  .btn:hover{border-color:var(--navy);background:var(--navy-soft)}
+  .btn.on,.btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn:disabled{opacity:.38;cursor:default}
+  .btn.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+  .ctl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4a4a43}
+  select.ctl-in,input.ctl-in{font:inherit;font-size:12.5px;color:var(--navy);background:#fff;border:1px solid #c3bdaf;padding:3px 6px;border-radius:2px}
+  input.ctl-in{font-family:Consolas,monospace}
+  input[type=range]{accent-color:var(--wine);vertical-align:middle}
+  .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:14px 0 4px}
+  .stat{border:1px solid #e2ddd1;background:#fbfaf6;padding:8px 11px;min-width:0}
+  .stat .k{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--muted);line-height:1.5}
+  .stat .v{display:block;font-family:Georgia,"Songti SC",serif;font-size:19px;line-height:1.35;color:var(--navy);font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:11px;color:var(--muted);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-weight:400}
+  .hint{font-size:12.2px;color:var(--muted);line-height:1.7;margin:10px 0 0}
+  .hint code,.lab code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.93em;background:var(--code);padding:1px 4px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  .legend-inline{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:8px}
+  .legend-inline i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:-1px;border:1px solid transparent}
+  .sw-hit{background:var(--green)} .sw-miss{background:var(--wine)}
+
+  @media (max-width:980px){
+    .toc-toggle{display:inline-block}
+    aside ol{display:none}
+    aside ol.open{display:block}
+    .lab,figure.lab{padding:16px}
+  }
+  @media (max-width:700px){
+    main table.t{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    figure{overflow-x:auto}
+    .actions{right:8px;bottom:10px}
+  }
+  @media print{
+    #progress,.actions,.toc-toggle,.copybtn,.lab .controls{display:none !important}
+    .lab{page-break-inside:avoid}
+    aside ol{display:block !important}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{animation:none !important;transition:none !important}
+  }
+
+  /* ================= Mini-QUIC · 首部字段图 / 握手回放 / 校验和 / cwnd 曲线 ================= */
+  /* 报文首部：按 32 位宽的行严格排布，每字节 = 8 列 */
+  .pktwrap{overflow-x:auto}
+  .pkt{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));border-top:1px solid #bdb7a9;border-left:1px solid #bdb7a9;margin-top:6px;font-size:11.5px;line-height:1.40}
+  .pktf{border-right:1px solid #bdb7a9;border-bottom:1px solid #bdb7a9;background:#f4f1e9;padding:8px 4px 6px;text-align:center;color:#2c2c26;min-width:0}
+  .pktf span{display:block;font-family:Consolas,"Cascadia Mono",monospace;font-size:9.5px;color:var(--muted);margin-top:2px;letter-spacing:0}
+  .pktf.seq{background:#f1eee5}
+  .pktf.ctl{background:#eef2f5}
+  .pktf.ck{background:#f5ecec}
+  .pktnote{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+
+  /* 连接生命周期步进器 */
+  .conn-svg svg{display:block;width:100%;height:auto}
+  .conn-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 10px}
+  .conn-step{font:12px/1.5 Consolas,"Cascadia Mono",monospace;color:var(--navy);white-space:nowrap}
+  .conn-note{font-size:12.8px;line-height:1.68;color:#3a3a34;background:#fbfaf6;border-left:2px solid var(--navy);padding:9px 13px;margin:4px 0 2px;min-height:44px}
+  .conn-note b{color:var(--navy);font-weight:600}
+  .conn-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rule);margin:0 2px;vertical-align:0}
+  .conn-dot.on{background:var(--wine)}
+
+  /* 校验和计算器 */
+  .csum-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 10px}
+  .csum-input{flex:1 1 240px;max-width:480px;padding:5px 8px;font-size:13px}
+  .csum-lines{border-top:1px solid #eceae3}
+  .csum-line{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:7px 0;border-bottom:1px solid #eceae3;font-size:12.5px;line-height:1.7}
+  .csum-k{flex:0 0 116px;color:var(--muted);font-size:11.5px;letter-spacing:.03em}
+  .csum-v{flex:1 1 260px;min-width:0;font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;color:#2c2c26;overflow-wrap:anywhere}
+  .csum-big{font-family:Georgia,"Songti SC",serif;font-size:22px;line-height:1.2;color:var(--wine);letter-spacing:.02em}
+  .csum-pass{color:var(--green);font-family:Consolas,monospace;font-size:12px}
+  .csum-highlight{background:var(--wine-soft);padding:8px 10px;border:1px solid #e2cccc}
+
+  /* cwnd 曲线 */
+  .chart-shell{position:relative;margin-top:6px}
+  .chart-shell svg{display:block;width:100%;height:auto;outline:none;border:1px solid #eceae3;background:#fdfcf9}
+  .chart-shell svg:focus-visible{border-color:var(--navy)}
+  .chart-tooltip{position:absolute;left:0;top:0;min-width:148px;pointer-events:none;opacity:0;background:var(--white);border:1px solid #c3bdaf;box-shadow:0 3px 12px rgba(40,35,20,.15);padding:8px 10px;font-size:11.5px;line-height:1.55;color:#33332f;z-index:6;transition:opacity .1s}
+  .chart-tooltip.show{opacity:1}
+  .chart-tooltip .tt-head{font-family:Georgia,serif;font-size:13px;color:var(--navy);margin-bottom:3px}
+  .chart-tooltip .tt-row{display:flex;justify-content:space-between;gap:16px;white-space:nowrap}
+  .chart-tooltip .tt-row b{font-family:Consolas,monospace;font-weight:600}
+  .chart-tooltip .tt-ev{color:var(--wine);font-weight:600}
+  .chart-tooltip .tt-ev.ack{color:var(--green)}
+  .chart-legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:11.5px;color:var(--muted);margin-top:8px;align-items:center}
+  .chart-legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+  .chart-legend .lg-line{width:22px;height:0;border-top:2px solid var(--navy)}
+  .chart-legend .lg-dash{width:22px;height:0;border-top:2px dashed var(--amber)}
+  .chart-legend .lg-dot{width:8px;height:8px;border-radius:50%;background:var(--navy)}
+  .chart-legend .lg-timeout{width:8px;height:8px;border-radius:50%;background:var(--wine)}
+  .chart-help{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.6}
+  .chart-help kbd{font:11px Consolas,monospace;border:1px solid #c9c4b7;background:#fff;padding:0 4px;border-radius:2px}
+  details.csvbox{margin-top:14px;border:1px solid #e2ddd1;background:#fbfaf6}
+  details.csvbox summary{cursor:pointer;padding:7px 12px;font-size:12px;color:var(--navy);font-weight:600}
+  details.csvbox pre{padding:10px 14px;font-size:11.5px;line-height:1.65;border-top:1px solid #e2ddd1;max-height:230px;overflow:auto;background:#fbfaf6}
+  @media (max-width:700px){
+    .pktwrap .pkt{min-width:560px}
+    .pkt{font-size:10px}
+    .pktf{padding:6px 2px 5px}
+    .pktf span{font-size:8.5px}
+    .csum-k{flex-basis:100%}
+    .conn-controls .btn{padding:3px 9px}
+    .conn-svg{overflow-x:auto}
+    .conn-svg svg{min-width:620px}
+    .chart-shell{overflow-x:auto}
+    .chart-shell svg{min-width:680px}
+  }
+
 </style>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
+<a class="skip" href="#main">跳到正文</a>
 <div class="shell">
 
 <aside>
   <p class="aside-title">Reliable over UDP</p>
   <div class="aside-sub">Implementation Report</div>
-  <ol>
+  <button class="toc-toggle" id="tocToggle" type="button" aria-expanded="true" aria-controls="tocList">收起目录 ▴</button>
+  <ol id="tocList" class="open">
     <li><a href="#s1">选题与设计取舍</a></li>
     <li><a href="#s2">总体架构</a></li>
     <li><a href="#s3">报文首部与校验和</a></li>
@@ -120,7 +261,7 @@
   <p class="foot">计算机网络课程设计<br>C99 · 无第三方依赖<br>2026</p>
 </aside>
 
-<main>
+<main id="main">
 
 <header>
   <div class="eyebrow">Computer Networks · Course Project</div>
@@ -183,27 +324,21 @@
 <h2><span class="num">03</span>报文首部与校验和</h2>
 <p>首部固定 20 字节，字段顺序与 TCP 保持一致，目的是让“位图式”的计算题可以直接对照：序号与确认号各 4 字节（按字节编号），窗口 2 字节（流量控制），校验和 2 字节，标志位与数据偏移各 1 字节。</p>
 
-<figure>
-  <table class="byt">
-    <tr>
-      <td class="rowlab">0–9</td>
-      <td colspan="2">源端口<span>0–1</span></td>
-      <td colspan="2">目的端口<span>2–3</span></td>
-      <td colspan="4">序号 seq<span>4–7</span></td>
-      <td colspan="2">确认号 ack（高 16 位）<span>8–9</span></td>
-    </tr>
-    <tr>
-      <td class="rowlab">10–19</td>
-      <td colspan="2">确认号 ack（低 16 位）<span>10–11</span></td>
-      <td>数据偏移<span>12</span></td>
-      <td>标志位<span>13</span></td>
-      <td colspan="2">窗口<span>14–15</span></td>
-      <td colspan="2">校验和<span>16–17</span></td>
-      <td colspan="2">紧急指针<span>18–19</span></td>
-    </tr>
-  </table>
+<figure id="packet-fig">
+  <div class="pktwrap"><div class="pkt" role="table" aria-label="RUDP 20 字节固定首部字段布局，每行 32 位">
+    <div class="pktf" style="grid-column:span 16" role="cell">源端口<span>字节 0–1 · 16 位</span></div>
+    <div class="pktf" style="grid-column:span 16" role="cell">目的端口<span>字节 2–3 · 16 位</span></div>
+    <div class="pktf seq" style="grid-column:span 32" role="cell">序号 seq<span>字节 4–7 · 32 位 · 按字节编号</span></div>
+    <div class="pktf seq" style="grid-column:span 32" role="cell">确认号 ack<span>字节 8–11 · 32 位 · 期望收到的下一个字节</span></div>
+    <div class="pktf ctl" style="grid-column:span 8" role="cell">数据偏移<span>字节 12 · 0x50</span></div>
+    <div class="pktf ctl" style="grid-column:span 8" role="cell">标志位<span>字节 13 · 8 位</span></div>
+    <div class="pktf ctl" style="grid-column:span 16" role="cell">窗口<span>字节 14–15 · 16 位</span></div>
+    <div class="pktf ck" style="grid-column:span 16" role="cell">校验和<span>字节 16–17 · 16 位</span></div>
+    <div class="pktf" style="grid-column:span 16" role="cell">紧急指针<span>字节 18–19 · 16 位</span></div>
+  </div></div>
   <div class="pay">payload（0 – 1000 字节，MSS 默认 500）</div>
-  <figcaption><b>图 2　20 字节固定首部。</b>标志位取值与 TCP 相同：FIN 0x01、SYN 0x02、RST 0x04、PSH 0x08、ACK 0x10、URG 0x20。数据偏移固定为 5（单位 4 字节）。</figcaption>
+  <div class="pktnote">每一行是 32 位（4 字节）。数据偏移字段的值为 0x50（高 4 位为 5，单位 4 字节 ⇒ 20 B 固定首部）；校验和字段发送时先置 0，算出结果后填入。</div>
+  <figcaption><b>图 2　20 字节固定首部。</b>字段顺序与大端编码见 <span class="mono">packet_header.c</span> 的 <span class="mono">rudp_encode()</span>：依次写入源/目的端口、seq、ack、数据偏移（0x50）、flags、窗口、校验和与紧急指针。标志位取值与 TCP 相同：FIN 0x01、SYN 0x02、RST 0x04、PSH 0x08、ACK 0x10、URG 0x20。</figcaption>
 </figure>
 
 <div class="code">
@@ -230,6 +365,23 @@
   <li>回卷必须循环执行，直到高 16 位为 0；单次相加可能仍产生进位。</li>
   <li>发送端计算前先把校验和字段置 0，接收端重新计算后与字段比较，不一致即丢弃（计入 <span class="mono">bad_segments</span>）。</li>
 </ol>
+
+<div class="lab" id="csum-lab">
+  <div class="lab-head">
+    <div><div class="lab-title">交互实验 · 16 位反码和校验</div><div class="lab-sub">输入一段文本，实时查看 UTF-8 字节、16 位大端字求和、进位回卷与取反。规则与 <span class="mono">rudp_checksum()</span> 一致。</div></div>
+  </div>
+  <div class="csum-controls">
+    <label class="ctl" for="csumInput">输入文本</label>
+    <input class="ctl-in csum-input" id="csumInput" type="text" value="RUDP-2026" maxlength="120" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="csum-lines">
+    <div class="csum-line"><span class="csum-k">UTF-8 字节</span><span class="csum-v" id="csumBytes"></span></div>
+    <div class="csum-line"><span class="csum-k">16 位字（大端）</span><span class="csum-v" id="csumWords"></span></div>
+    <div class="csum-line"><span class="csum-k">回卷后的和</span><span class="csum-v" id="csumSum"></span><span class="csum-k" style="flex-basis:auto">取反 → 校验和</span><span class="csum-big" id="csumValue"></span></div>
+    <div class="csum-line"><span class="csum-k">验证</span><span class="csum-v"><span id="csumVerify"></span></span></div>
+  </div>
+  <p class="hint" id="csumNote"></p>
+</div>
 </section>
 
 <!-- 04 -->
@@ -237,35 +389,20 @@
 <h2><span class="num">04</span>连接生命周期</h2>
 <p>连接使用 11 个状态，与 TCP 状态图同名同义。三次握手建立收发序号基准，四次挥手保证双向数据都发完；主动关闭方在 <span class="mono">TIME_WAIT</span> 停留 2 MSL，用于重发最后一个 ACK 并让旧报文在网络中消亡。</p>
 
-<figure>
-  <svg viewBox="0 0 780 330" width="100%" role="img" aria-label="三次握手时序图">
-    <defs>
-      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-        <path d="M0,0 L10,5 L0,10 z" fill="#22384f"/>
-      </marker>
-    </defs>
-    <line x1="150" y1="34" x2="150" y2="300" stroke="#b9b3a5" stroke-width="1"/>
-    <line x1="630" y1="34" x2="630" y2="300" stroke="#b9b3a5" stroke-width="1"/>
-    <rect x="70" y="12" width="160" height="30" fill="#e9eef2" stroke="#22384f"/>
-    <text x="150" y="32" text-anchor="middle" font-size="13" fill="#22384f" font-family="Georgia,serif">客户端 CLOSED</text>
-    <rect x="550" y="12" width="160" height="30" fill="#e9eef2" stroke="#22384f"/>
-    <text x="630" y="32" text-anchor="middle" font-size="13" fill="#22384f" font-family="Georgia,serif">服务端 LISTEN</text>
-
-    <line x1="150" y1="80" x2="622" y2="80" stroke="#22384f" stroke-width="1.6" marker-end="url(#ar)"/>
-    <text x="386" y="72" text-anchor="middle" font-size="12.5" fill="#33332f" font-family="Consolas,monospace">SYN, seq = x</text>
-
-    <line x1="630" y1="140" x2="158" y2="140" stroke="#7c2d2d" stroke-width="1.6" marker-end="url(#ar)"/>
-    <text x="386" y="132" text-anchor="middle" font-size="12.5" fill="#33332f" font-family="Consolas,monospace">SYN + ACK, seq = y, ack = x + 1</text>
-
-    <line x1="150" y1="200" x2="622" y2="200" stroke="#22384f" stroke-width="1.6" marker-end="url(#ar)"/>
-    <text x="386" y="192" text-anchor="middle" font-size="12.5" fill="#33332f" font-family="Consolas,monospace">ACK, ack = y + 1　（可携带数据）</text>
-
-    <line x1="150" y1="252" x2="622" y2="252" stroke="#2f5d46" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-    <line x1="630" y1="272" x2="158" y2="272" stroke="#2f5d46" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-    <text x="386" y="244" text-anchor="middle" font-size="12" fill="#2f5d46">数据 + 累计 ACK</text>
-    <text x="386" y="292" text-anchor="middle" font-size="11.5" fill="#6b6b64">建立后进入 ESTABLISHED，双方各自维护发送/接收窗口</text>
-  </svg>
-  <figcaption><b>图 3　三次握手。</b>SYN 与 FIN 各占用 1 个序号，因此 <span class="mono">ack = x + 1</span>。第三次握手允许携带数据，这与 TCP 的行为一致。</figcaption>
+<figure class="lab" id="conn-lab">
+  <div class="lab-head">
+    <div><div class="lab-title">交互实验 · 连接生命周期</div><div class="lab-sub">切换「三次握手 / 四次挥手」，逐步查看每条报文与双方状态机的对应关系。</div></div>
+    <div class="controls" id="connPhases" role="group" aria-label="选择连接阶段"></div>
+  </div>
+  <div class="conn-svg" id="connSvg"></div>
+  <div class="conn-controls">
+    <button type="button" class="btn" id="connPrev">← 上一步</button>
+    <button type="button" class="btn" id="connNext">下一步 →</button>
+    <button type="button" class="btn" id="connReset">重置</button>
+    <span class="conn-step" id="connStep">步骤 1 / 5</span>
+  </div>
+  <div class="conn-note" id="connNote" aria-live="polite"></div>
+  <figcaption><b>图 3　三次握手 / 四次挥手（可逐步回放）。</b>SYN 与 FIN 各占用 1 个序号，所以 <span class="mono">ack = x + 1</span>。第三次握手允许携带数据；主动关闭方在 <span class="mono">TIME_WAIT</span> 等待 2 MSL 后才回到 <span class="mono">CLOSED</span>。状态轨迹与 <span class="mono">tests/test_reliable_transport.c</span> 的 state-machine 用例一致。</figcaption>
 </figure>
 
 <table class="t">
@@ -393,47 +530,70 @@ limit  = c-&gt;snd_una + window;                      <span class="c">/* ② 窗
   <li>快恢复期间窗口继续膨胀，每收到一个重复 ACK 就可以多发一个段，直到新 ACK 到达。</li>
 </ol>
 
-<figure>
-  <svg viewBox="0 0 790 300" width="100%" role="img" aria-label="30% 丢包下 cwnd 演化曲线">
-    <rect x="70" y="30" width="690" height="230" fill="#fdfcf9" stroke="none"/>
-    <g stroke="#eceade" stroke-width="1">
-      <line x1="70" y1="40" x2="760" y2="40"/><line x1="70" y1="92.5" x2="760" y2="92.5"/>
-      <line x1="70" y1="145" x2="760" y2="145"/><line x1="70" y1="197.5" x2="760" y2="197.5"/>
-      <line x1="70" y1="250" x2="760" y2="250"/>
-      <line x1="223" y1="30" x2="223" y2="260"/><line x1="376" y1="30" x2="376" y2="260"/>
-      <line x1="529" y1="30" x2="529" y2="260"/><line x1="682" y1="30" x2="682" y2="260"/>
-    </g>
-    <g font-size="10.5" fill="#6b6b64" font-family="Consolas,monospace" text-anchor="end">
-      <text x="62" y="254">0</text><text x="62" y="201">1</text><text x="62" y="149">2</text>
-      <text x="62" y="96">3</text><text x="62" y="44">4</text>
-    </g>
-    <g font-size="10.5" fill="#6b6b64" font-family="Consolas,monospace" text-anchor="middle">
-      <text x="70" y="278">0</text><text x="223" y="278">2</text><text x="376" y="278">4</text>
-      <text x="529" y="278">6</text><text x="682" y="278">8</text>
-    </g>
-    <line x1="70" y1="250" x2="760" y2="250" stroke="#a9a396"/>
-    <line x1="70" y1="30" x2="70" y2="250" stroke="#a9a396"/>
-    <text x="415" y="294" text-anchor="middle" font-size="11.5" fill="#4a4a43">时间 (s)</text>
-    <text x="20" y="145" text-anchor="middle" font-size="11.5" fill="#4a4a43" transform="rotate(-90 20 145)">cwnd (MSS)</text>
-
-    <polyline fill="none" stroke="#22384f" stroke-width="1.6" points="
-      70,197.5 177.1,197.5 299.5,197.5 452.5,197.5 605.5,197.5
-      607.0,145 608.5,118.8 610.1,79.6 610.1,71.6
-      613.9,197.5 615.4,145 617.0,118.8 620.8,197.5 622.3,145 623.9,118.8
-      623.9,97.8 625.4,79.6 629.2,197.5 636.8,197.5 652.1,197.5 682.7,197.5
-      684.2,171.3 688.0,197.5 689.6,145 693.4,197.5 694.9,145 696.5,118.8
-      696.5,97.8 700.3,197.5 707.9,197.5 724.0,197.5 754.6,197.5 756.2,166.9 760.1,197.5"/>
-    <circle cx="607" cy="198" r="3" fill="#7c2d2d"/>
-    <circle cx="610" cy="72" r="3" fill="#7c2d2d"/>
-    <text x="620" y="52" font-size="11" fill="#7c2d2d">峰值 3.40 MSS</text>
-    <text x="150" y="188" font-size="11" fill="#6b6b64">ssthresh 初始 64 MSS，首次超时后降为 2 MSS</text>
-  </svg>
-  <div class="legend">
-    <span><i style="border-color:#22384f"></i>cwnd（MSS）</span>
-    <span><i style="border-color:#7c2d2d"></i>超时点（cwnd 归 1，ssthresh 减半）</span>
+<figure class="lab" id="cwnd-lab">
+  <div class="lab-head">
+    <div><div class="lab-title">交互实验 · cwnd 曲线（真实实验数据）</div><div class="lab-sub">35 个采样点直接绘自 <span class="mono">out/cwnd_loss30.csv</span>。悬停查看每个点；或聚焦图表后用 <kbd>←</kbd> <kbd>→</kbd> 逐点查看。可切换视图放大 7 s 之后的细节。</div></div>
+    <div class="controls" role="group" aria-label="选择时间范围">
+      <button type="button" class="btn on" id="cwndViewAll" aria-pressed="true">全程 0–9.2 s</button>
+      <button type="button" class="btn" id="cwndViewTail" aria-pressed="false">放大 7 s 之后</button>
+    </div>
   </div>
-  <figcaption><b>图 4　30% 丢包下的拥塞窗口演化。</b>曲线直接由 <span class="mono">out/cwnd_loss30.csv</span> 的 35 个采样点绘制：大量丢包使连接反复超时，cwnd 长期停留在 1–3 MSS，只能靠快恢复短暂抬升。</figcaption>
+  <div class="stat-row" id="cwndStats"></div>
+  <div class="chart-shell" id="cwndShell">
+    <div id="cwndChart"></div>
+    <div class="chart-tooltip" id="cwndTip" role="status" aria-live="polite"></div>
+  </div>
+  <div class="chart-legend">
+    <span><i class="lg-line"></i>cwnd 折线</span>
+    <span><i class="lg-dot"></i>采样点（ACK / PHASE 等）</span>
+    <span><i class="lg-timeout"></i>TIMEOUT 采样点</span>
+    <span><i class="lg-dash"></i>ssthresh（初始 64 超出纵轴范围，第一次超时后为 2）</span>
+  </div>
+  <p class="chart-help">提示：把指针在图上移动，或让图表获得焦点后用 <kbd>←</kbd> <kbd>→</kbd> 逐点查看；<kbd>Home</kbd> / <kbd>End</kbd> 跳到首尾，<kbd>Esc</kbd> 收起。</p>
+  <details class="csvbox">
+    <summary>查看原始数据 out/cwnd_loss30.csv</summary>
+    <pre id="cwndCsv"></pre>
+  </details>
+  <figcaption><b>图 4　30% 丢包下的拥塞窗口演化。</b>数据来自 <span class="mono">out/cwnd_loss30.csv</span> 的 35 个采样点：大量丢包使连接反复超时，cwnd 长期停留在 1–3.4 MSS，每次短暂增长后又被超时打回 1 MSS；全程共 17 次超时，峰值 3.399 MSS。</figcaption>
 </figure>
+<script type="text/plain" id="cwnd-data">
+index,time_s,cwnd_mss,ssthresh_mss,phase,event
+0,0.000000,1.000,64.000,慢启动,PHASE
+1,1.400000,1.000,2.000,慢启动,TIMEOUT
+2,3.000000,1.000,2.000,慢启动,TIMEOUT
+3,5.000000,1.000,2.000,慢启动,TIMEOUT
+4,7.000000,1.000,2.000,慢启动,TIMEOUT
+5,7.020000,2.000,2.000,拥塞避免,PHASE
+6,7.040000,2.500,2.000,拥塞避免,ACK
+7,7.040000,2.900,2.000,拥塞避免,ACK
+8,7.060000,3.245,2.000,拥塞避免,ACK
+9,7.060000,3.399,2.000,拥塞避免,ACK
+10,7.110000,1.000,2.000,慢启动,TIMEOUT
+11,7.130000,2.000,2.000,拥塞避免,PHASE
+12,7.150000,2.500,2.000,拥塞避免,ACK
+13,7.200000,1.000,2.000,慢启动,TIMEOUT
+14,7.220000,2.000,2.000,拥塞避免,PHASE
+15,7.240000,2.500,2.000,拥塞避免,ACK
+16,7.240000,2.900,2.000,拥塞避免,ACK
+17,7.260000,3.245,2.000,拥塞避免,ACK
+18,7.310000,1.000,2.000,慢启动,TIMEOUT
+19,7.410000,1.000,2.000,慢启动,TIMEOUT
+20,7.610000,1.000,2.000,慢启动,TIMEOUT
+21,8.010000,1.000,2.000,慢启动,TIMEOUT
+22,8.030000,1.500,2.000,慢启动,ACK
+23,8.080000,1.000,2.000,慢启动,TIMEOUT
+24,8.100000,2.000,2.000,拥塞避免,PHASE
+25,8.150000,1.000,2.000,慢启动,TIMEOUT
+26,8.170000,2.000,2.000,拥塞避免,PHASE
+27,8.190000,2.500,2.000,拥塞避免,ACK
+28,8.190000,2.900,2.000,拥塞避免,ACK
+29,8.240000,1.000,2.000,慢启动,TIMEOUT
+30,8.340000,1.000,2.000,慢启动,TIMEOUT
+31,8.550000,1.000,2.000,慢启动,TIMEOUT
+32,8.950000,1.000,2.000,慢启动,TIMEOUT
+33,8.970000,1.582,2.000,慢启动,ACK
+34,9.020000,1.000,2.000,慢启动,TIMEOUT
+</script>
 
 <p>这张图也揭示了 Reno 在高速率、高丢包链路下的局限：每次超时都把窗口打回 1，吞吐量被“锯齿”反复切断。后续的 NewReno、CUBIC 正是为缓解这一问题而提出。</p>
 </section>
@@ -554,11 +714,498 @@ make clean        <span class="c"># 清理</span></pre>
 
 <footer>
   <span>UDP 之上的可靠传输 · 实现可视化报告</span>
-  <span>源码路径：C:\Users\31367\Desktop\计网-Mini-QUIC</span>
+  <span>源码路径：C:\Users\31367\Desktop\项目组\计网-Mini-QUIC</span>
 </footer>
 </section>
 
 </main>
 </div>
+
+<div class="actions" aria-label="页面快捷操作">
+  <button type="button" id="printBtn" title="打印 / 另存为 PDF" aria-label="打印或另存为 PDF">PDF</button>
+  <button type="button" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+</div>
+
+<script>
+/* ===== 所有可视化报告共用的阅读增强 ===== */
+(function () {
+  'use strict';
+  var doc = document;
+
+  /* 阅读进度条 */
+  var bar = doc.getElementById('progress');
+  function updateProgress() {
+    if (!bar) return;
+    var h = doc.documentElement;
+    var max = h.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    bar.style.width = (p * 100).toFixed(2) + '%';
+  }
+
+  /* 目录高亮 */
+  var links = Array.prototype.slice.call(doc.querySelectorAll('aside a[href^="#"]'));
+  var sections = [];
+  links.forEach(function (a) {
+    var el = doc.getElementById(a.getAttribute('href').slice(1));
+    if (el) sections.push({ el: el, link: a });
+  });
+  function updateActive() {
+    if (!sections.length) return;
+    var mark = window.scrollY + window.innerHeight * 0.28;
+    var current = sections[0];
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].el.getBoundingClientRect().top + window.scrollY <= mark) current = sections[i];
+    }
+    links.forEach(function (a) { a.classList.remove('active'); });
+    current.link.classList.add('active');
+    current.link.setAttribute('aria-current', 'location');
+    sections.forEach(function (s) { if (s.link !== current.link) s.link.removeAttribute('aria-current'); });
+  }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      ticking = false;
+      updateProgress();
+      updateActive();
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  updateProgress();
+  updateActive();
+
+  /* 打印按钮 */
+  var printBtn = doc.getElementById('printBtn');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+  /* 回到顶部 */
+  var topBtn = doc.getElementById('toTop');
+  if (topBtn) topBtn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* 小屏目录折叠 */
+  var tocToggle = doc.getElementById('tocToggle');
+  var tocList = doc.getElementById('tocList');
+  if (tocToggle && tocList) {
+    tocToggle.addEventListener('click', function () {
+      var open = tocList.classList.toggle('open');
+      tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tocToggle.textContent = open ? '收起目录 ▴' : '展开目录 ▾';
+    });
+    var mobileToc = window.matchMedia ? window.matchMedia('(max-width: 980px)') : null;
+    var syncTocForWidth = function () {
+      var small = !!(mobileToc && mobileToc.matches);
+      tocList.classList.toggle('open', !small);
+      tocToggle.setAttribute('aria-expanded', small ? 'false' : 'true');
+      tocToggle.textContent = small ? '展开目录 ▾' : '收起目录 ▴';
+    };
+    syncTocForWidth();
+    if (mobileToc) {
+      if (mobileToc.addEventListener) mobileToc.addEventListener('change', syncTocForWidth);
+      else if (mobileToc.addListener) mobileToc.addListener(syncTocForWidth);
+    }
+  }
+
+  /* 代码块复制按钮 */
+  Array.prototype.forEach.call(doc.querySelectorAll('.code'), function (box) {
+    var pre = box.querySelector('pre');
+    var cap = box.querySelector('.cap');
+    if (!pre || !cap) return;
+    var btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copybtn';
+    btn.textContent = '复制';
+    btn.setAttribute('aria-label', '复制这段代码');
+    btn.addEventListener('click', function () {
+      var text = pre.innerText || pre.textContent || '';
+      function legacy() {
+        try {
+          var ta = doc.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          doc.body.appendChild(ta);
+          ta.select();
+          var ok = doc.execCommand('copy');
+          doc.body.removeChild(ta);
+          return ok;
+        } catch (e) { return false; }
+      }
+      function done(ok) {
+        btn.textContent = ok ? '已复制 ✓' : '请手动复制';
+        if (ok) btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '复制'; btn.classList.remove('done'); }, 1600);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacy()); });
+      } else {
+        done(legacy());
+      }
+    });
+    cap.appendChild(btn);
+  });
+
+  /* 数字格式小工具，供页面脚本复用 */
+  window.ReportUI = {
+    fmt: function (v, d) {
+      if (!isFinite(v)) return '—';
+      return Number(v).toFixed(d == null ? 2 : d);
+    }
+  };
+})();
+
+/* ===== UDP 之上的可靠传输 (Mini-QUIC) · 页面交互 ===== */
+(function () {
+  'use strict';
+  var doc = document;
+  function mk(tag, cls, text) {
+    var e = doc.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* =====================================================================
+     1) 连接生命周期：三次握手 / 四次挥手 分步回放
+     ===================================================================== */
+  var connPhases = [
+    {
+      id: 'handshake', label: '三次握手',
+      arrows: [
+        { dir: 'c2s', label: 'SYN, seq = x' },
+        { dir: 's2c', label: 'SYN + ACK, seq = y, ack = x + 1' },
+        { dir: 'c2s', label: 'ACK, ack = y + 1（可携带数据）' }
+      ],
+      steps: [
+        { c: 'CLOSED', s: 'LISTEN', shown: 0, title: '初始状态', note: '客户端处于 CLOSED，服务端已在 LISTEN 等待连接。' },
+        { c: 'SYN_SENT', s: 'LISTEN', shown: 1, title: '① 客户端发送 SYN', note: '客户端主动打开：发出 SYN（seq = x），进入 SYN_SENT。SYN 占用 1 个序号。' },
+        { c: 'SYN_SENT', s: 'SYN_RCVD', shown: 2, title: '② 服务端回复 SYN + ACK', note: '服务端收到 SYN 后进入 SYN_RCVD，回 SYN + ACK：携带自己的初始序号 seq = y，并确认 ack = x + 1。' },
+        { c: 'ESTABLISHED', s: 'SYN_RCVD', shown: 3, title: '③ 客户端发送 ACK', note: '客户端收到 SYN + ACK 后进入 ESTABLISHED，并回 ACK（ack = y + 1）；第三次握手允许携带数据。' },
+        { c: 'ESTABLISHED', s: 'ESTABLISHED', shown: 3, title: '④ 服务端收到 ACK', note: '服务端收到 ACK 后进入 ESTABLISHED。握手完成：双方各有初始序号，后续数据按字节编号、累计确认。' }
+      ]
+    },
+    {
+      id: 'teardown', label: '四次挥手',
+      arrows: [
+        { dir: 'c2s', label: 'FIN, seq = u' },
+        { dir: 's2c', label: 'ACK, ack = u + 1' },
+        { dir: 's2c', label: 'FIN, seq = v' },
+        { dir: 'c2s', label: 'ACK, ack = v + 1' }
+      ],
+      steps: [
+        { c: 'ESTABLISHED', s: 'ESTABLISHED', shown: 0, title: '初始状态', note: '双方都处于 ESTABLISHED，可以进行全双工通信。' },
+        { c: 'FIN_WAIT_1', s: 'ESTABLISHED', shown: 1, title: '① 客户端 close()，发送 FIN', note: '客户端没有更多数据要发送，发出 FIN（seq = u），进入 FIN_WAIT_1。FIN 同样占用 1 个序号。' },
+        { c: 'FIN_WAIT_2', s: 'CLOSE_WAIT', shown: 2, title: '② 服务端 ACK，进入 CLOSE_WAIT', note: '服务端收到 FIN 后进入 CLOSE_WAIT，并回 ACK（ack = u + 1）；客户端收到 ACK 后进入 FIN_WAIT_2。此时客户端到服务端方向已关闭，反向仍可发送数据。' },
+        { c: 'FIN_WAIT_2', s: 'LAST_ACK', shown: 3, title: '③ 服务端 close()，发送 FIN', note: '服务端应用也关闭连接：发出 FIN（seq = v），进入 LAST_ACK。' },
+        { c: 'TIME_WAIT', s: 'LAST_ACK', shown: 4, title: '④ 客户端 ACK，进入 TIME_WAIT', note: '客户端收到 FIN 后回 ACK（ack = v + 1），进入 TIME_WAIT；随后等待 2 MSL，用于重发可能丢失的最后一个 ACK，并让旧报文在网络中消亡。' },
+        { c: 'TIME_WAIT', s: 'CLOSED', shown: 4, title: '⑤ 服务端收到 ACK', note: '服务端收到 ACK 后由 LAST_ACK 进入 CLOSED；客户端仍在 TIME_WAIT 计时。' },
+        { c: 'CLOSED', s: 'CLOSED', shown: 4, title: '⑥ 客户端等待 2 MSL 后关闭', note: '客户端在 TIME_WAIT 停留 2 MSL 后回到 CLOSED，连接生命周期结束。' }
+      ]
+    }
+  ];
+
+  var connPhasesEl = doc.getElementById('connPhases');
+  var connSvgEl = doc.getElementById('connSvg');
+  var connPrev = doc.getElementById('connPrev');
+  var connNext = doc.getElementById('connNext');
+  var connReset = doc.getElementById('connReset');
+  var connStep = doc.getElementById('connStep');
+  var connNote = doc.getElementById('connNote');
+  var connState = { phase: 0, step: 0 };
+
+  function connSvg(P, S) {
+    var W = 780, H = 300;
+    var x1 = 150, x2 = 630;
+    var out = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(P.label + '：' + S.title) + '" font-family="Segoe UI, Microsoft YaHei, sans-serif">';
+    out += '<defs>' +
+      '<marker id="arN" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#22384f"/></marker>' +
+      '<marker id="arW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c2d2d"/></marker>' +
+      '</defs>';
+    out += '<line x1="' + x1 + '" y1="46" x2="' + x1 + '" y2="292" stroke="#b9b3a5" stroke-width="1"/>';
+    out += '<line x1="' + x2 + '" y1="46" x2="' + x2 + '" y2="292" stroke="#b9b3a5" stroke-width="1"/>';
+    out += '<rect x="55" y="10" width="190" height="30" fill="#e9eef2" stroke="#22384f"/>';
+    out += '<text x="' + x1 + '" y="30" text-anchor="middle" font-size="12.5" fill="#22384f" font-family="Georgia,serif">客户端 · ' + esc(S.c) + '</text>';
+    out += '<rect x="535" y="10" width="190" height="30" fill="#e9eef2" stroke="#22384f"/>';
+    out += '<text x="' + x2 + '" y="30" text-anchor="middle" font-size="12.5" fill="#22384f" font-family="Georgia,serif">服务端 · ' + esc(S.s) + '</text>';
+
+    for (var i = 0; i < P.arrows.length && i < S.shown; i++) {
+      var a = P.arrows[i], y = 86 + i * 56, c = a.dir === 'c2s';
+      var fresh = i === S.shown - 1;
+      var xa = c ? x1 + 8 : x2 - 8, xb = c ? x2 - 10 : x1 + 10;
+      var col = c ? '#22384f' : '#7c2d2d';
+      var mark = c ? 'url(#arN)' : 'url(#arW)';
+      out += '<line x1="' + xa + '" y1="' + y + '" x2="' + xb + '" y2="' + y + '" stroke="' + col + '" stroke-width="' + (fresh ? 2.1 : 1.5) + '" opacity="' + (fresh ? 1 : 0.68) + '" marker-end="' + mark + '"/>';
+      out += '<text x="390" y="' + (y - 9) + '" text-anchor="middle" font-size="12.5" fill="#33332f" font-family="Consolas,monospace" opacity="' + (fresh ? 1 : 0.72) + '">' + esc(a.label) + '</text>';
+    }
+    if (S.shown === 0) out += '<text x="390" y="180" text-anchor="middle" font-size="12" fill="#9a968b">点击「下一步」发送第一条报文</text>';
+    out += '</svg>';
+    return out;
+  }
+
+  function drawConn() {
+    if (!connSvgEl) return;
+    var P = connPhases[connState.phase], S = P.steps[connState.step];
+    connSvgEl.innerHTML = connSvg(P, S);
+    if (connNote) connNote.innerHTML = '<b>' + esc(S.title) + '</b>　' + esc(S.note);
+    if (connStep) connStep.textContent = '步骤 ' + (connState.step + 1) + ' / ' + P.steps.length;
+    if (connPrev) connPrev.disabled = connState.step <= 0;
+    if (connNext) connNext.disabled = connState.step >= P.steps.length - 1;
+    if (connPhasesEl) Array.prototype.forEach.call(connPhasesEl.children, function (b) {
+      var on = Number(b.getAttribute('data-idx')) === connState.phase;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  if (connPhasesEl && connSvgEl) {
+    connPhases.forEach(function (p, i) {
+      var b = mk('button', 'btn', p.label);
+      b.type = 'button'; b.setAttribute('data-idx', String(i));
+      b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+      if (i === 0) b.classList.add('on');
+      b.addEventListener('click', function () { connState.phase = i; connState.step = 0; drawConn(); });
+      connPhasesEl.appendChild(b);
+    });
+    if (connPrev) connPrev.addEventListener('click', function () { if (connState.step > 0) { connState.step--; drawConn(); } });
+    if (connNext) connNext.addEventListener('click', function () { var st = connPhases[connState.phase].steps; if (connState.step < st.length - 1) { connState.step++; drawConn(); } });
+    if (connReset) connReset.addEventListener('click', function () { connState.step = 0; drawConn(); });
+    drawConn();
+  }
+
+  /* =====================================================================
+     2) 16 位反码和校验：与 packet_header.c 的 rudp_checksum 同规则
+     ===================================================================== */
+  var csumInput = doc.getElementById('csumInput');
+  function hex4(v) { return ('0000' + (v & 0xFFFF).toString(16).toUpperCase()).slice(-4); }
+
+  function renderChecksum() {
+    if (!csumInput) return;
+    var text = csumInput.value;
+    var bytes = Array.from(new TextEncoder().encode(text));
+    var bytesEl = doc.getElementById('csumBytes'), wordsEl = doc.getElementById('csumWords');
+    var sumEl = doc.getElementById('csumSum'), valEl = doc.getElementById('csumValue');
+    var verEl = doc.getElementById('csumVerify'), noteEl = doc.getElementById('csumNote');
+    if (!bytes.length) {
+      if (bytesEl) bytesEl.textContent = '（输入为空）';
+      if (wordsEl) wordsEl.textContent = '—';
+      if (sumEl) sumEl.textContent = '—';
+      if (valEl) valEl.textContent = '—';
+      if (verEl) verEl.textContent = '—';
+      if (noteEl) noteEl.textContent = '请输入文本。';
+      return;
+    }
+    var i, words = [], rawSum = 0;
+    for (i = 0; i < bytes.length; i += 2) {
+      var w = ((bytes[i] << 8) | (i + 1 < bytes.length ? bytes[i + 1] : 0)) & 0xFFFF;
+      words.push(w); rawSum += w;
+    }
+    var fold = rawSum;
+    while (fold >>> 16) fold = (fold & 0xFFFF) + (fold >>> 16);
+    fold &= 0xFFFF;
+    var cs = (~fold) & 0xFFFF;
+    var verify = (fold + cs) & 0xFFFF;
+    if (bytesEl) bytesEl.textContent = bytes.map(function (b) { return ('0' + b.toString(16).toUpperCase()).slice(-2); }).join(' ');
+    if (wordsEl) wordsEl.textContent = words.map(function (w) { return '0x' + hex4(w); }).join(' + ') + ' = 0x' + hex4(rawSum & 0xFFFF) + (rawSum > 0xFFFF ? '（回卷后 0x' + hex4(fold) + '）' : '');
+    if (sumEl) sumEl.textContent = '0x' + hex4(fold);
+    if (valEl) valEl.textContent = '0x' + hex4(cs);
+    if (verEl) { verEl.textContent = '0x' + hex4(fold) + ' + 0x' + hex4(cs) + ' = 0x' + hex4(verify) + (verify === 0xFFFF ? ' ✓ 校验通过' : ' ✗'); verEl.className = verify === 0xFFFF ? 'csum-pass' : 'csum-v'; }
+    if (noteEl) noteEl.textContent = 'UTF-8 共 ' + bytes.length + ' 字节' + (bytes.length % 2 ? '（奇数长度：末尾补 1 个 0x00 字节后再按 16 位分组）' : '（偶数长度，无需补零）') + '；先对 16 位大端字求和，再把高 16 位进位回卷，最后按位取反。';
+  }
+
+  if (csumInput) {
+    csumInput.addEventListener('input', renderChecksum);
+    csumInput.addEventListener('change', renderChecksum);
+    renderChecksum();
+  }
+
+  /* =====================================================================
+     3) cwnd 曲线：内嵌 out/cwnd_loss30.csv，SVG 现场绘制 + 悬停 / 键盘查看
+     ===================================================================== */
+  var cwndDataEl = doc.getElementById('cwnd-data');
+  var cwndChartHost = doc.getElementById('cwndChart');
+  if (cwndDataEl && cwndChartHost) {
+    var raw = cwndDataEl.textContent.replace(/^\uFEFF/, '').trim();
+    var csvLines = raw.split(/\r?\n/);
+    var rows = [];
+    for (var li = 1; li < csvLines.length; li++) {
+      if (!csvLines[li].trim()) continue;
+      var p = csvLines[li].split(',');
+      rows.push({ index: Number(p[0]), t: Number(p[1]), c: Number(p[2]), s: Number(p[3]), phase: p[4], event: p[5] });
+    }
+    var csvView = doc.getElementById('cwndCsv');
+    if (csvView) csvView.textContent = raw;
+
+    var W = 820, H = 340, L = 54, R = 18, T = 18, B = 44, PW = W - L - R, PH = H - T - B, YMAX = 4;
+    var chart = { zoom: false, active: -1, visible: rows, x0: 0, x1: 9.2 };
+    var svgEl = null, tipEl = doc.getElementById('cwndTip');
+    var btnAll = doc.getElementById('cwndViewAll'), btnTail = doc.getElementById('cwndViewTail');
+
+    function CX(t) { return L + (t - chart.x0) / (chart.x1 - chart.x0) * PW; }
+    function CY(v) { return T + PH - (v / YMAX) * PH; }
+
+    function buildChart() {
+      chart.x0 = chart.zoom ? 7.0 : 0.0;
+      chart.x1 = 9.2;
+      chart.visible = rows.filter(function (r) { return r.t >= chart.x0 - 1e-9 && r.t <= chart.x1 + 1e-9; });
+      chart.active = -1;
+      var xticks = chart.zoom ? [7.0, 7.5, 8.0, 8.5, 9.0] : [0, 2, 4, 6, 8];
+      var yticks = [0, 1, 2, 3, 4];
+      var i, s = '';
+      var toCount = rows.filter(function (r) { return r.event === 'TIMEOUT'; }).length;
+      var peakVal = rows.reduce(function (a, r) { return Math.max(a, r.c); }, 0);
+      s += '<svg viewBox="0 0 ' + W + ' ' + H + '" tabindex="0" role="img" aria-label="cwnd 随时间的变化曲线：' + rows.length + ' 个采样点，' + toCount + ' 次超时，峰值 ' + peakVal.toFixed(3) + ' MSS。可用左右方向键逐点查看。" font-family="Segoe UI, Microsoft YaHei, sans-serif">';
+      s += '<rect x="' + L + '" y="' + T + '" width="' + PW + '" height="' + PH + '" fill="#fdfcf9"/>';
+      s += '<g stroke="#eceade" stroke-width="1">';
+      for (i = 0; i < yticks.length; i++) { var gy = CY(yticks[i]); s += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '"/>'; }
+      for (i = 0; i < xticks.length; i++) { var gx = CX(xticks[i]); s += '<line x1="' + gx + '" y1="' + T + '" x2="' + gx + '" y2="' + (T + PH) + '"/>'; }
+      s += '</g>';
+      s += '<line x1="' + L + '" y1="' + (T + PH) + '" x2="' + (W - R) + '" y2="' + (T + PH) + '" stroke="#a9a396"/>';
+      s += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (T + PH) + '" stroke="#a9a396"/>';
+      s += '<g font-size="10.5" fill="#6b6b64" font-family="Consolas,monospace">';
+      for (i = 0; i < yticks.length; i++) s += '<text x="' + (L - 8) + '" y="' + (CY(yticks[i]) + 3.5) + '" text-anchor="end">' + yticks[i] + '</text>';
+      for (i = 0; i < xticks.length; i++) s += '<text x="' + CX(xticks[i]) + '" y="' + (T + PH + 17) + '" text-anchor="middle">' + (chart.zoom ? xticks[i].toFixed(1) : String(xticks[i])) + '</text>';
+      s += '</g>';
+      s += '<text x="' + (L + PW / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="11.5" fill="#4a4a43">时间 t（s）</text>';
+      s += '<text x="14" y="' + (T + PH / 2) + '" text-anchor="middle" font-size="11.5" fill="#4a4a43" transform="rotate(-90 14 ' + (T + PH / 2) + ')">cwnd（MSS）</text>';
+
+      /* ssthresh 阶梯（初始 64 超出 0–4 的纵轴范围，第一次超时后为 2） */
+      var sLow = null;
+      for (i = 0; i < rows.length; i++) if (rows[i].s <= YMAX) { sLow = rows[i]; break; }
+      if (sLow && sLow.t <= chart.x1) {
+        var st = Math.max(sLow.t, chart.x0);
+        s += '<line x1="' + CX(st) + '" y1="' + CY(sLow.s) + '" x2="' + CX(chart.x1) + '" y2="' + CY(sLow.s) + '" stroke="#8a6420" stroke-width="1.2" stroke-dasharray="5 4" opacity=".75"/>';
+        var labelT = chart.zoom ? 7.35 : sLow.t + 0.15;
+        s += '<text x="' + (CX(labelT) + 4) + '" y="' + (CY(sLow.s) - 6) + '" font-size="10.5" fill="#8a6420">ssthresh = ' + sLow.s + ' MSS</text>';
+      }
+
+      /* cwnd 折线 + 采样点 */
+      var pts = chart.visible.map(function (r) { return CX(r.t).toFixed(2) + ',' + CY(r.c).toFixed(2); }).join(' ');
+      s += '<polyline fill="none" stroke="#22384f" stroke-width="1.75" stroke-linejoin="round" points="' + pts + '"/>';
+      for (i = 0; i < chart.visible.length; i++) {
+        var rr = chart.visible[i];
+        var isTo = rr.event === 'TIMEOUT';
+        s += '<circle cx="' + CX(rr.t) + '" cy="' + CY(rr.c) + '" r="' + (isTo ? 3.4 : 2.1) + '" fill="' + (isTo ? '#7c2d2d' : '#22384f') + '" fill-opacity="' + (isTo ? 0.92 : 0.82) + '"/>';
+      }
+      s += '<line id="cwnd-guide" x1="0" y1="' + T + '" x2="0" y2="' + (T + PH) + '" stroke="#22384f" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>';
+      s += '<circle id="cwnd-active" cx="0" cy="0" r="5.6" fill="none" stroke="#22384f" stroke-width="1.5" opacity="0"/>';
+      s += '</svg>';
+      cwndChartHost.innerHTML = s;
+      svgEl = cwndChartHost.querySelector('svg');
+      if (tipEl) tipEl.classList.remove('show');
+      if (btnAll && btnTail) {
+        btnAll.classList.toggle('on', !chart.zoom); btnAll.setAttribute('aria-pressed', chart.zoom ? 'false' : 'true');
+        btnTail.classList.toggle('on', chart.zoom); btnTail.setAttribute('aria-pressed', chart.zoom ? 'true' : 'false');
+      }
+      if (svgEl) {
+        svgEl.addEventListener('pointermove', onPointer);
+        svgEl.addEventListener('pointerdown', onPointer);
+        svgEl.addEventListener('pointerleave', function () { setActive(-1); });
+        svgEl.addEventListener('focus', function () { if (chart.active < 0) setActive(0); });
+        svgEl.addEventListener('blur', function () { setActive(-1); });
+        svgEl.addEventListener('keydown', onKey);
+      }
+    }
+
+    function eventText(ev) {
+      var map = { ACK: 'ACK · 新确认', DUP_ACK: 'DUP_ACK · 重复确认', TIMEOUT: 'TIMEOUT · 超时', PHASE: 'PHASE · 阶段切换' };
+      return map[ev] || ev;
+    }
+
+    function setActive(idx) {
+      chart.active = idx;
+      if (!svgEl) return;
+      var guide = svgEl.querySelector('#cwnd-guide'), ring = svgEl.querySelector('#cwnd-active');
+      if (idx < 0 || !chart.visible[idx]) {
+        if (guide) guide.setAttribute('opacity', '0');
+        if (ring) ring.setAttribute('opacity', '0');
+        if (tipEl) tipEl.classList.remove('show');
+        return;
+      }
+      var r = chart.visible[idx], px = CX(r.t), py = CY(r.c);
+      if (guide) { guide.setAttribute('x1', px); guide.setAttribute('x2', px); guide.setAttribute('opacity', '.55'); }
+      if (ring) { ring.setAttribute('cx', px); ring.setAttribute('cy', py); ring.setAttribute('opacity', '1'); }
+      if (!tipEl) return;
+      tipEl.innerHTML = '<div class="tt-head">#' + r.index + ' · t = ' + r.t.toFixed(3) + ' s</div>' +
+        '<div class="tt-row"><span>cwnd</span><b>' + r.c.toFixed(3) + ' MSS</b></div>' +
+        '<div class="tt-row"><span>ssthresh</span><b>' + r.s.toFixed(3) + ' MSS</b></div>' +
+        '<div class="tt-row"><span>phase</span><span>' + esc(r.phase) + '</span></div>' +
+        '<div class="tt-row"><span>event</span><span class="tt-ev' + (r.event === 'TIMEOUT' ? '' : ' ack') + '">' + esc(eventText(r.event)) + '</span></div>';
+      tipEl.classList.add('show');
+      var sr = svgEl.getBoundingClientRect();
+      var sx = px / W * sr.width, sy = py / H * sr.height;
+      var tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+      var left = sx + 14;
+      if (left + tw > sr.width - 2) left = sx - tw - 14;
+      left = Math.max(2, left);
+      var top = sy - th - 12;
+      if (top < 2) top = sy + 14;
+      if (top + th > sr.height - 2) top = sr.height - th - 2;
+      tipEl.style.left = left + 'px';
+      tipEl.style.top = top + 'px';
+    }
+
+    function onPointer(ev) {
+      if (!svgEl) return;
+      var sr = svgEl.getBoundingClientRect();
+      var sx = (ev.clientX - sr.left) / sr.width * W;
+      var best = -1, bd = Infinity;
+      for (var i = 0; i < chart.visible.length; i++) {
+        var d = Math.abs(CX(chart.visible[i].t) - sx);
+        if (d < bd) { bd = d; best = i; }
+      }
+      setActive(bd <= 30 ? best : -1);
+    }
+
+    function onKey(ev) {
+      var n = chart.visible.length;
+      if (!n) return;
+      var cur = chart.active;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        if (cur < 0) cur = 0;
+        else cur = Math.max(0, Math.min(n - 1, cur + (ev.key === 'ArrowRight' ? 1 : -1)));
+        setActive(cur);
+        ev.preventDefault();
+      } else if (ev.key === 'Escape') {
+        setActive(-1);
+      } else if (ev.key === 'Home') {
+        setActive(0); ev.preventDefault();
+      } else if (ev.key === 'End') {
+        setActive(n - 1); ev.preventDefault();
+      }
+    }
+
+    /* 顶部汇总数字 */
+    var statsEl = doc.getElementById('cwndStats');
+    if (statsEl) {
+      var to = rows.filter(function (r) { return r.event === 'TIMEOUT'; });
+      var peak = rows.reduce(function (a, r) { return Math.max(a, r.c); }, 0);
+      var minS = rows.reduce(function (a, r) { return Math.min(a, r.s); }, Infinity);
+      var firstTo = to.length ? to[0].t : 0;
+      function cstat(k, v, unit) {
+        var d = mk('div', 'stat'), kk = mk('span', 'k', k), vv = mk('span', 'v');
+        vv.textContent = v;
+        if (unit) { var sm = mk('small', '', ' ' + unit); vv.appendChild(sm); }
+        d.appendChild(kk); d.appendChild(vv); statsEl.appendChild(d);
+      }
+      cstat('采样点', String(rows.length), '个');
+      cstat('超时事件', String(to.length), '次');
+      cstat('首次超时', firstTo.toFixed(2), 's');
+      cstat('cwnd 峰值', peak.toFixed(3), 'MSS');
+      cstat('ssthresh 最低', String(minS), 'MSS');
+    }
+
+    if (btnAll) btnAll.addEventListener('click', function () { if (chart.zoom) { chart.zoom = false; buildChart(); } });
+    if (btnTail) btnTail.addEventListener('click', function () { if (!chart.zoom) { chart.zoom = true; buildChart(); } });
+    buildChart();
+  }
+})();
+
+</script>
 </body>
 </html>
